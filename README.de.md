@@ -122,4 +122,6 @@ Beide Rückwege erhalten den aktuellen Druckverlauf. Wird das Setup unterbrochen
 
 Am K1C wurden die Basisinstallation auf originalem v39, ein früherer Pilotwechsel von v35 auf v39 und der verwaltete Wechsel v39 → v41 → v39 geprüft. Die Gerätetests kontrollierten Klipper, Paketkonsistenz und Druckverlauf. Mainsail und Fluidd zeigten getrennte Zeilen für Werkzeug und Moonraker. Lokale Tests decken den gemeinsamen Setup-Ablauf für die unterstützten Ausgangsstände und Abbruchfälle ab.
 
+Ich bemühe mich, relevante Änderungen an Moonraker zu prüfen und nötige Werkzeug-Updates so bald wie möglich bereitzustellen. Vor der Veröffentlichung einer neuen Werkzeugversion teste ich den unterstützten Update-Ablauf auf meinem eigenen K1C.
+
 Für den Installer gilt die [MIT-Lizenz](LICENSE). Die mitgelieferten Komponenten haben eigene Lizenzen. Das separate Archiv `k1c-moonraker-installer-corresponding-source.tar.gz` enthält die zugehörigen Drittquellen und Build-Änderungen. Für das Setup das Installer-ZIP verwenden.

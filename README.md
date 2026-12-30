@@ -122,4 +122,6 @@ Both recovery paths preserve the current print history. If setup is interrupted,
 
 The base installation on stock v39, an earlier v35-to-v39 pilot, and the managed v39 → v41 → v39 transition were tested on a Creality K1C. Those device tests checked Klipper, package consistency and print history. Mainsail and Fluidd showed the separate tool and Moonraker rows. Local tests also cover the combined setup flow for supported starting states and failure cases.
 
+I aim to review relevant Moonraker changes and make any necessary tool updates available as soon as I can. Before releasing a new version of the tool, I test the supported update workflow on my own K1C.
+
 The installer is available under the [MIT license](LICENSE). The bundled components have their own licenses. The separate `k1c-moonraker-installer-corresponding-source.tar.gz` archive contains the corresponding third-party sources and build changes. Use the installer ZIP for setup.
