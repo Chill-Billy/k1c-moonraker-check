@@ -8,6 +8,12 @@ If you use Codex, Claude, ChatGPT or another assistant, give it this README and 
 
 On a managed K1C, we tested the automatic v39-to-v41 offer in Mainsail and Fluidd, then installed it in Mainsail. Moonraker returned automatically with Klipper ready. For v0.2.0, see the [documented restart issue](CHANGELOG.md#v020).
 
+## Pillow errors during Moonraker updates
+
+If a Moonraker update on your Creality K1C keeps downloading older Pillow source archives or fails while preparing Pillow metadata, check your starting profile first. On supported Guilouz setups, this installer uses prebuilt offline wheels to avoid building Pillow on the printer.
+
+For a first installation, compare your K1C firmware and exact Moonraker commit with the [supported starting states](#supported-starting-states). The managed v39-to-v41 update was tested on a K1C through Mainsail. See [Validation and licensing](#validation-and-licensing).
+
 ## Install from one ZIP
 
 1. Use `k1c-moonraker-installer-v0.2.1.zip` and `SHA256SUMS.txt` from the same release. On your computer, compare the ZIP's SHA-256 with the checksum file and extract the ZIP. Keep the inner archives in `bundle/` as supplied. If you also want to verify the contents of the offline bundle on the computer, run `python -I -B tools/setup.py verify-bundle` from the extracted folder.
