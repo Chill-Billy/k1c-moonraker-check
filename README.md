@@ -1,10 +1,12 @@
 # K1C Moonraker installer
 
-[Deutsch](README.de.md) · [Assisted setup and maintenance](ASSISTED-SETUP.md)
+[Deutsch](README.de.md) · [Assisted setup and maintenance](ASSISTED-SETUP.md) · [Changelog](CHANGELOG.md)
 
 Version v0.2.0 provides the installer, its Python 3.13 runtime, offline wheels and maintenance tools in one ZIP. The setup command identifies the printer's state and performs the matching steps. Keep using the normal Moonraker row in Mainsail or Fluidd for a target the tool has prepared.
 
 If you use Codex, Claude, ChatGPT or another assistant, give it this README and the [assisted setup guide](ASSISTED-SETUP.md). The assistant can perform the checks and run the approved steps. You confirm changes to the printer and authenticate in your own client when needed.
+
+> **Known issue in v0.2.0.** During a K1C test of the v39-to-v41 update, Mainsail reported completion while Moonraker stayed offline. If you already have managed v39 and the `k1c_moonraker_check` row, you can update that row independently. Keep Moonraker on v39 until the automatic restart is fixed. If a v41 transition is already prepared, use the [managed rollback](#recover-or-return-to-the-original-installation) to restore the v39 pin.
 
 ## Install from one ZIP
 

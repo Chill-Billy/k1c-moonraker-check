@@ -1,0 +1,28 @@
+# Änderungsverlauf
+
+[English](CHANGELOG.md) · Deutsch
+
+## v0.2.0
+
+### Neu
+
+- Ein gemeinsames Installations-ZIP enthält die Python-3.13-Laufzeit, die Offline-Wheels und die Wartungswerkzeuge. `tools/setup.py check` erkennt den Ausgangszustand. `tools/setup.py install` prüft ihn erneut und richtet eine unterstützte Originalinstallation ein oder verwendet eine unterstützte verwaltete Installation mit ihren Wiederherstellungsdaten weiter.
+- Beim unterstützten Originalstand v35 kann das Setup den exakten v39-Basiscommit aus dem offiziellen Moonraker-Repository abrufen, wenn das Git-Objekt lokal fehlt. Vor der weiteren Basisinstallation prüft es das vollständige Profil erneut.
+- Der separate Eintrag `k1c_moonraker_check` in Mainsail oder Fluidd folgt stabilen Werkzeugversionen. Über **Moonraker** wird weiterhin der vorbereitete Moonraker-Zielstand installiert.
+- Die Wartung unterstützt das exakte Profil für den verwalteten Wechsel von v39 zu v41 und den Rückwechsel zum vorherigen verwalteten Commit und seiner Versionsbindung. Kann die Zielprüfung die Kompatibilität nicht feststellen, bleibt die aktuelle Bindung bestehen. Der automatische Prüfpfad für spätere Ziele ist auf Fast-forward-Commits an der Spitze des offiziellen Zweigs beschränkt. Die Abhängigkeitsdateien müssen unverändert sein, und Änderungen dürfen nur zulässige, nicht ausführbare Dokumentationsdateien betreffen.
+
+### Prüfstand und bekanntes Problem
+
+- Lokale Tests decken das gemeinsame Setup für die unterstützten Ausgangszustände sowie abgelehnte oder unterbrochene Updates ab. Frühere Wartungstests am K1C umfassten den Wechsel von v39 auf v41, Paketprüfungen, den Erhalt des Druckverlaufs und den Rückwechsel. Mainsail und Fluidd zeigten in diesem Test getrennte Einträge für das Werkzeug und Moonraker.
+- In einem separaten Gerätetest über das normale Moonraker-Einzelupdate in Mainsail wechselte Git von v39 auf v41. Der automatische Moonraker-Neustart schlug dabei fehl. Ein manueller Start stellte die Erreichbarkeit wieder her, und der verwaltete Rückwechsel stellte v39 wieder her. Lass Moonraker auf v39, bis dieser Fehler korrigiert ist. Die separate Werkzeugaktualisierung bleibt verfügbar.
+
+### Dokumentation
+
+- `ASSISTED-SETUP.md` beschreibt Installation, Wartung und Wiederherstellung auf Englisch und Deutsch. Die Assistenzanleitung für v0.1.0 bleibt in jenem Release verfügbar.
+
+## v0.1.0 (30.12.2026)
+
+- Erste Installationsfassung für einen Creality K1C mit Firmware `1.3.3.46` und ursprünglichem Guilouz-Moonraker-Aufbau. Sie ergänzt eine eigene CPython-`3.13.18`-Umgebung, pip `26.3.1`, geprüfte lokale Python-Pakete und einen Neustartmechanismus für den Moonraker-Dienst.
+- Akzeptiert einen unterstützten Originalstand v35 oder v39 und bindet den Moonraker-Update-Eintrag an v39. Das exakte v39-Git-Objekt muss bereits lokal vorhanden sein. Das Moonraker-Einzelupdate kann Quellcode vom konfigurierten Upstream beziehen. Python-Pakete kommen aus der lokalen Wheel-Sammlung.
+- Ergänzt Paketprüfung, Status und Rückbau auf ursprünglichen Checkout, Laufzeit, Konfiguration und Dienststarter. Der Rückbau erhält die aktuelle Druckdatenbank. Die Installation auf v39 und der Rückbau bei gestopptem Moonraker wurden am K1C geprüft. Der Einzelwechsel von v35 zu v39 wurde separat getestet.
+- Enthält englische und deutsche Anleitungen, Prüfsummen und Lizenzhinweise für Drittkomponenten. Zugehörige Quellen und Build-Änderungen liegen in einem separaten Archiv vor.
