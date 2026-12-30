@@ -2,6 +2,18 @@
 
 [English](CHANGELOG.md) · Deutsch
 
+## v0.2.1 (unveröffentlicht)
+
+### Neu
+
+- Ein optionaler Hintergrunddienst prüft nach dem Start und ungefähr alle fünf Minuten zulässige Moonraker-Ziele. Er bereitet das Angebot im Leerlauf vor. Das Update bestätigst du über die normale Zeile **Moonraker** in Mainsail oder Fluidd.
+- Bei der Erstinstallation mit `tools/setup.py install --enable-auto` einschalten. Bei einer verwalteten Installation `tools/setup.py enable-auto` aus dem aktualisierten Werkzeug-Checkout verwenden. `disable-auto` beendet den Dienst und stellt bei einem offenen Angebot den vorherigen Pin wieder her, sofern das sicher möglich ist. `check` zeigt den lokalen Zustand.
+- Der Wartungsstarter im Versionsverzeichnis bleibt auf dem Drucker verfügbar, falls der separate Git-Checkout fehlt.
+
+### Geändert
+
+- Der Neustartprozess koordiniert das Ende des vorherigen Moonraker-Prozesses, bevor er den Dienst startet. Das adressiert den in v0.2.0 untersuchten Konflikt beim Herunterfahren. Der Gerätetest des geänderten Ablaufs am K1C steht aus.
+
 ## v0.2.0
 
 ### Neu

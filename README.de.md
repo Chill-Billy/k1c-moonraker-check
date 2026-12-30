@@ -2,16 +2,16 @@
 
 [English](README.md) · [Assistierte Einrichtung und Wartung](ASSISTED-SETUP.md) · [Änderungsverlauf](CHANGELOG.de.md)
 
-Version v0.2.0 liefert Installer, Python-3.13-Laufzeit, lokale Wheels und Wartungswerkzeuge in einem ZIP. Das Setup erkennt den Zustand des Druckers und führt die passenden Schritte aus. Ein vom Werkzeug vorbereitetes Ziel lässt sich weiterhin in der normalen Moonraker-Zeile in Mainsail oder Fluidd installieren.
+Das Installations-ZIP enthält die Python-3.13-Laufzeit, lokale Wheels und Wartungswerkzeuge. Das Setup erkennt den Ausgangszustand des Druckers. Ein vorbereitetes Update installierst du über die Zeile **Moonraker** in Mainsail oder Fluidd.
 
 Wenn du Codex, Claude, ChatGPT oder einen anderen Assistenten nutzt, gib ihm diese README und die [assistierte Einrichtungsanleitung](ASSISTED-SETUP.md). Der Assistent kann die Prüfungen und freigegebenen Schritte ausführen. Du bestätigst Änderungen am Drucker und meldest dich bei Bedarf selbst in deinem Client an.
 
-> **Bekanntes Problem in v0.2.0.** Beim Test des Wechsels von v39 auf v41 am K1C meldete Mainsail das Update als abgeschlossen. Moonraker blieb offline. Wenn verwaltetes v39 und die Zeile `k1c_moonraker_check` eingerichtet sind, kannst du diese Zeile separat aktualisieren. Lass Moonraker auf v39, bis der automatische Neustart korrigiert ist. Wenn v41 bereits vorbereitet ist, kannst du über den [verwalteten Rückwechsel](#wiederherstellen-oder-zur-originalinstallation-zurückkehren) den v39-Pin wiederherstellen.
+> **v0.2.1 ist unveröffentlicht.** Diese Anleitung beschreibt die geplante, optional aktivierbare Hintergrundprüfung. Der Gerätetest des geänderten Neustarts und der automatischen Vorbereitung steht aus. Für v0.2.0 gilt das [dokumentierte Neustartproblem](CHANGELOG.de.md#v020).
 
 ## Aus einem ZIP installieren
 
-1. `k1c-moonraker-installer-v0.2.0.zip` und `SHA256SUMS.txt` aus demselben Release verwenden. Auf dem PC die SHA-256-Prüfsumme des ZIPs mit der Prüfsummendatei abgleichen und das ZIP entpacken. Die inneren Archive unter `bundle/` in der gelieferten Form behalten. Wer das Offline-Paket zusätzlich am PC prüfen möchte, führt aus dem entpackten Ordner `python -I -B tools/setup.py verify-bundle` aus.
-2. Den vollständigen entpackten Ordner über den vorhandenen SFTP-Zugang in ein neues Verzeichnis auf der Datenpartition des Druckers übertragen, zum Beispiel `/usr/data/k1c-moonraker-setup-v0.2.0`. In der Root-SSH-Sitzung in das Verzeichnis mit `tools/` und `bundle/` wechseln. Klipper muss bereit und der Drucker im Leerlauf sein. Aktive oder pausierte Drucke beenden und prüfen, dass beide Heizsollwerte null sind, die Druckwarteschlange leer ist und laufende Updates abgeschlossen sind.
+1. `k1c-moonraker-installer-v0.2.1.zip` und `SHA256SUMS.txt` aus demselben Release verwenden. Auf dem PC die SHA-256-Prüfsumme des ZIPs mit der Prüfsummendatei abgleichen und das ZIP entpacken. Die inneren Archive unter `bundle/` in der gelieferten Form behalten. Wer das Offline-Paket zusätzlich am PC prüfen möchte, führt aus dem entpackten Ordner `python -I -B tools/setup.py verify-bundle` aus.
+2. Den vollständigen entpackten Ordner über den vorhandenen SFTP-Zugang in ein neues Verzeichnis auf der Datenpartition des Druckers übertragen, zum Beispiel `/usr/data/k1c-moonraker-setup-v0.2.1`. In der Root-SSH-Sitzung in das Verzeichnis mit `tools/` und `bundle/` wechseln. Klipper muss bereit und der Drucker im Leerlauf sein. Aktive oder pausierte Drucke beenden und prüfen, dass beide Heizsollwerte null sind, die Druckwarteschlange leer ist und laufende Updates abgeschlossen sind.
 3. Das erkannte Profil und den Plan prüfen. Den aktuellen Stand und ein gegebenenfalls angezeigtes Ziel vor der Installation abgleichen. Das Setup hält bei einer nicht unterstützten Installation oder einer unerwarteten Änderung an.
 
    ```sh
@@ -23,6 +23,8 @@ Wenn du Codex, Claude, ChatGPT oder einen anderen Assistenten nutzt, gib ihm die
    ```sh
    /usr/bin/python3.8 -I -B tools/setup.py install
    ```
+
+   Um die automatische Vorbereitung bereits bei der Installation einzuschalten, `install` um `--enable-auto` ergänzen. Zuerst den Abschnitt zur [automatischen Vorbereitung](#automatische-vorbereitung) lesen.
 
 Bei einer Erstinstallation müssen nach dem Upload rund 264 MiB auf der Datenpartition frei sein. Darin enthalten sind der vorübergehende Platz zur Vorbereitung und eine freie Reserve. Das Setup verwendet standardmäßig `bundle/` im Paketordner. Die Option `--bundle` kann ein anderes Verzeichnis mit denselben geprüften Dateien auswählen. Das Setup hält die geprüften Werkzeuge für die Wartung unter `/usr/data/k1c-moonraker-tool` bereit. Das ZIP und die Wiederherstellungsdateien aufbewahren.
 
@@ -47,13 +49,31 @@ Die Zeile `k1c_moonraker_check` folgt stabilen Werkzeug-Releases in ihrem eigene
 
 ## Spätere Moonraker-Updates prüfen und ausführen
 
-Nach einem Update von `k1c_moonraker_check` auf einen neuen stabilen Werkzeug-Release denselben Setup-Befehl aus dem Werkzeug-Checkout ausführen. Das Setup prüft die aktive verwaltete Installation und bereitet ein geeignetes Ziel für die Oberfläche vor. Die vorhandene Basis wird weiterverwendet. Moonrakers Update-Knopf bietet keine integrierte Vorprüfung für diesen Installer. Für jedes neue Ziel zuerst Setup aufrufen. Sobald `status: prepared` und `gui_ready: true` erscheinen, die normale Zeile **Moonraker** aktualisieren.
+### Automatische Vorbereitung
+
+Für eine unterstützte verwaltete Installation, auch eine vorhandene v0.2.0-Installation, den folgenden Befehl ausführen, sobald v0.2.1 im registrierten Werkzeug-Checkout vorliegt. Damit schaltest du den Hintergrunddienst ausdrücklich ein. Bei der Erstinstallation dafür `tools/setup.py install --enable-auto` aus dem entpackten Installer verwenden.
+
+```sh
+/usr/bin/python3.8 -I -B /usr/data/k1c-moonraker-tool-source/tools/setup.py enable-auto
+```
+
+Der Dienst prüft nach seinem Start und ungefähr alle fünf Minuten das exakte Ziel an der Spitze des offiziellen Upstream-Zweigs. Ein zulässiges Ziel wird nur im Leerlauf bei leerer Druckwarteschlange und ohne aktiven oder pausierten Druck vorbereitet. Um das Angebot bereitzustellen, kann Moonraker neu geladen werden. Dabei kann die Verbindung zu Mainsail oder Fluidd kurz abbrechen. Es gelten dieselben Kompatibilitätsregeln wie bei der manuellen Vorbereitung. Kann der Dienst die Zulässigkeit nicht feststellen, bleiben der aktuelle Checkout und Pin bestehen. Für die Installation bestätigst du das vorbereitete Ziel weiterhin in der normalen Zeile **Moonraker**.
+
+`tools/setup.py check` im registrierten Checkout über deine autorisierte SSH-Verbindung ausführen, um den Zustand am Drucker zu prüfen. Der folgende Befehl beendet den Hintergrunddienst. Bei einem noch vorbereiteten Angebot stellt das Setup den vorherigen Pin wieder her, sofern das sicher möglich ist. Andernfalls meldet es den noch offenen Wechsel. Vor weiteren Schritten den Zustand mit `check` prüfen.
+
+```sh
+/usr/bin/python3.8 -I -B /usr/data/k1c-moonraker-tool-source/tools/setup.py disable-auto
+```
+
+### Manuelle Vorbereitung und SSH-Updates
+
+Für die manuelle Vorbereitung den Setup-Befehl aus dem Werkzeug-Checkout für jedes neue Ziel ausführen. Das Setup prüft die aktive verwaltete Installation und verwendet die vorhandene Basis weiter. Sobald `status: prepared` und `gui_ready: true` für das beabsichtigte Ziel erscheinen, die normale Zeile **Moonraker** aktualisieren.
 
 ```sh
 /usr/bin/python3.8 -I -B /usr/data/k1c-moonraker-tool-source/tools/setup.py install
 ```
 
-Für die Prüfung eines exakten Ziels oder das zusammengefasste SSH-Update den Wartungsstarter verwenden. Falls der Starter im Checkout fehlt, für diese Aktionen `/usr/data/k1c-moonraker-tool/tools/maintenance.py` verwenden.
+Für die Prüfung eines exakten Ziels oder das zusammengefasste SSH-Update den Wartungsstarter verwenden. Falls der Starter im Checkout nach der Migration auf v0.2.1 fehlt, für diese Aktionen `/usr/data/k1c-moonraker-tool/v0.2.1/tools/maintenance.py` verwenden.
 
 ```sh
 /usr/bin/python3.8 -I -B /usr/data/k1c-moonraker-tool-source/tools/maintenance.py check
@@ -82,7 +102,7 @@ Nach einem Update in der Oberfläche mit diesem Befehl den exakten Zielstand, Kl
 
 ## Wiederherstellen oder zur Originalinstallation zurückkehren
 
-Den Rückweg wählen, der zum gespeicherten Zustand passt. Ist der Checkout nicht verfügbar, akzeptiert auch der lokale Starter dieselben Befehle.
+Den Rückweg wählen, der zum gespeicherten Zustand passt. Ist der Checkout nicht verfügbar, akzeptiert auch der lokale Starter im Versionsverzeichnis dieselben Befehle. Vor `rollback-managed` den Hintergrunddienst mit `disable-auto` ausschalten, wenn er das Update nicht erneut anbieten soll.
 
 `rollback-managed` stellt den vorherigen verwalteten Commit und Pin wieder her und behält die verwaltete Laufzeit bei.
 
@@ -102,4 +122,4 @@ Beide Rückwege erhalten den aktuellen Druckverlauf. Wird das Setup unterbrochen
 
 Am K1C wurden die Basisinstallation auf originalem v39, ein früherer Pilotwechsel von v35 auf v39 und der verwaltete Wechsel v39 → v41 → v39 geprüft. Die Gerätetests kontrollierten Klipper, Paketkonsistenz und Druckverlauf. Mainsail und Fluidd zeigten getrennte Zeilen für Werkzeug und Moonraker. Lokale Tests decken den gemeinsamen Setup-Ablauf für die unterstützten Ausgangsstände und Abbruchfälle ab.
 
-Für den Installer gilt die [MIT-Lizenz](LICENSE). Die mitgelieferten Komponenten haben eigene Lizenzen. Der Release v0.2.0 enthält `k1c-moonraker-installer-corresponding-source.tar.gz` als separaten Download mit den zugehörigen Drittquellen und Build-Änderungen. Für das Setup das Installer-ZIP verwenden.
+Für den Installer gilt die [MIT-Lizenz](LICENSE). Die mitgelieferten Komponenten haben eigene Lizenzen. Das separate Archiv `k1c-moonraker-installer-corresponding-source.tar.gz` enthält die zugehörigen Drittquellen und Build-Änderungen. Für das Setup das Installer-ZIP verwenden.

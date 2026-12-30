@@ -7,14 +7,21 @@ import sys
 import tempfile
 
 
-INSTALLED_FILES = (
+LEGACY_FILES = (
     "profile.json",
     "tools/install.py",
     "tools/k1c_install_bundle.py",
     "tools/restart_moonraker.py",
+)
+
+INSTALLED_FILES = LEGACY_FILES + (
+    "tools/restart_moonraker_v021.py",
+    "tools/automatic_offer_service.py",
+    "tools/k1c-moonraker-automatic.init",
     "tools/setup.py",
     "tools/maintenance.py",
     "k1c_maintenance/automatic.py",
+    "k1c_maintenance/deployment.py",
     "k1c_maintenance/managed_config.py",
     "k1c_maintenance/profiles.json",
     "k1c_maintenance/profiles.py",
@@ -23,12 +30,12 @@ INSTALLED_FILES = (
 )
 
 
-def provision(source, destination):
+def provision(source, destination, names=INSTALLED_FILES):
     """Keep local recovery tools available without replacing changed files."""
     from k1c_maintenance.transition import require
 
     pending = {}
-    for name in INSTALLED_FILES:
+    for name in names:
         origin = source / name
         target = destination / name
         require(origin.resolve() == origin and origin.is_file(), "The setup package is incomplete.")
@@ -69,7 +76,7 @@ def provision_for_setup(package_root, installer):
         load_installer()
         Maintenance(installer, load_profiles())._tool_checkout()
         return
-    provision(package_root, installer.DATA / "k1c-moonraker-tool")
+    provision(package_root, installer.DATA / "k1c-moonraker-tool", LEGACY_FILES)
 
 
 def main():
@@ -78,6 +85,7 @@ def main():
         return 2
     package_root = Path(__file__).resolve().parents[1]
     sys.path.insert(0, str(package_root))
+    from k1c_maintenance.deployment import Deployment
     from k1c_maintenance.setup import run
     from k1c_maintenance.transition import load_installer
 
@@ -86,7 +94,8 @@ def main():
     os.environ.pop("GIT_SSL_NO_VERIFY", None)
     try:
         installer = load_installer(package_root / "tools")
-        return run(installer, lambda: provision_for_setup(package_root, installer))
+        deployment = Deployment(installer, lambda destination: provision(package_root, destination))
+        return run(installer, lambda: provision_for_setup(package_root, installer), deployment=deployment)
     except (ValueError, KeyError) as error:
         print(f"Stopped: {error}", file=sys.stderr)
         return 1

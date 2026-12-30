@@ -111,12 +111,13 @@ def _profile(row):
     )
 
 
-def load_profiles(path=None) -> Tuple[MaintenanceProfile, ...]:
-    """Load a checked JSON catalog. The optional argument selects a local file."""
-    catalog = CATALOG if path is None else Path(path)
+def parse_profiles(data: bytes) -> Tuple[MaintenanceProfile, ...]:
+    """Validate the bounded catalog bytes supplied by a trusted local source."""
     try:
-        content = json.loads(catalog.read_text(encoding="utf-8"), object_pairs_hook=_unique_pairs)
-    except (OSError, UnicodeError, json.JSONDecodeError):
+        if len(data) > 64 * 1024:
+            raise CatalogError("The maintenance profile catalog is too large.")
+        content = json.loads(data.decode("utf-8"), object_pairs_hook=_unique_pairs)
+    except (UnicodeError, json.JSONDecodeError):
         raise CatalogError("The maintenance profile catalog could not be read.") from None
     document = _record(content, ("schema", "profiles"), "maintenance profile catalog")
     if type(document["schema"]) is not int or document["schema"] != 1:
@@ -133,6 +134,16 @@ def load_profiles(path=None) -> Tuple[MaintenanceProfile, ...]:
     if len(ids) != len(profiles) or len(scopes) != len(profiles):
         raise CatalogError("Duplicate maintenance profile identifiers or transition scopes.")
     return profiles
+
+
+def load_profiles(path=None) -> Tuple[MaintenanceProfile, ...]:
+    """Load a checked JSON catalog. The optional argument selects a local file."""
+    catalog = CATALOG if path is None else Path(path)
+    try:
+        with catalog.open("rb") as stream:
+            return parse_profiles(stream.read(64 * 1024 + 1))
+    except OSError:
+        raise CatalogError("The maintenance profile catalog could not be read.") from None
 
 
 def evaluate_transition(

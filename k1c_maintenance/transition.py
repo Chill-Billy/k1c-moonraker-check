@@ -16,8 +16,9 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request
 
 from .automatic import DOCUMENTATION_DIFF_ARGS, classify_documentation_diff
+from .deployment import WORKER_SHA, stop_automatic
 from .managed_config import TOOL_NAME, TOOL_ORIGIN, TOOL_PATH, read_managed_config, render_config
-from .profiles import REQUIREMENTS_PATH, SYSTEM_DEPENDENCIES_PATH, evaluate_transition, load_profiles
+from .profiles import REQUIREMENTS_PATH, SYSTEM_DEPENDENCIES_PATH, evaluate_transition, load_profiles, parse_profiles
 
 
 LEGACY_TOOLS = Path("/usr/data/k1c-moonraker-tool/tools")
@@ -36,6 +37,10 @@ STOCK_CONFIRMATION = "RESTORE STOCK"
 
 class TransitionError(ValueError):
     """The device does not meet a safe transition precondition."""
+
+
+class OfflineDependenciesError(TransitionError):
+    """The target could not satisfy the verified offline package constraints."""
 
 
 def require(condition, message):
@@ -75,12 +80,51 @@ def confirm_stock(read):
 
 
 class Maintenance:
-    def __init__(self, installer, profiles):
+    def __init__(self, installer, profiles=None):
         self.installer = installer
-        self.profiles = profiles
+        self.catalog_cache = installer.RECOVERY / "automatic-profiles.json"
+        self.profiles = self._recovery_profiles() if profiles is None else profiles
         self.directory = installer.RECOVERY / "maintenance"
         self.journal = self.directory / "transition.json"
         self.lock = installer.DATA / ".k1c-moonraker-install.lock"
+
+    def _recovery_profiles(self):
+        profiles = load_profiles()
+        path = self.catalog_cache
+        if not path.exists() and not path.is_symlink():
+            return profiles
+        require(path.is_file() and path.resolve() == path,
+                "The saved automatic profile catalog path is unexpected.")
+        metadata = path.stat()
+        require(metadata.st_uid == 0 and not metadata.st_mode & 0o022,
+                "The saved automatic profile catalog ownership or mode is unexpected.")
+        cached = load_profiles(path)
+        require(set(profiles).issubset(cached), "The saved catalog no longer includes the bundled recovery profiles.")
+        return cached
+
+    def reload_stable_profiles(self):
+        """Accept additive profile data from the stable tool checkout, without executing its code."""
+        i = self.installer
+        require(TOOL_CHECKOUT.is_dir(), "The stable tool checkout is missing.")
+        self._tool_checkout()
+        args = ["git", "-C", TOOL_CHECKOUT]
+        head = i.command([*args, "rev-parse", "HEAD"], "Tool catalog commit").decode("ascii").strip()
+        require(COMMIT.fullmatch(head), "The stable tool commit is invalid.")
+        tags = i.command([*args, "tag", "--points-at", head], "Tool catalog tags").decode("utf-8").splitlines()
+        if not any(re.fullmatch(r"v(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)", tag) for tag in tags):
+            return
+        i.command([*args, "merge-base", "--is-ancestor", head, "refs/remotes/origin/main"],
+                  "Tool catalog published branch check")
+        object_id = head + ":k1c_maintenance/profiles.json"
+        size = int(i.command([*args, "cat-file", "-s", object_id], "Tool catalog size").strip())
+        require(0 < size <= 64 * 1024, "The stable tool catalog size is unexpected.")
+        content = i.command([*args, "show", object_id], "Read stable tool catalog")
+        require(len(content) == size, "The stable tool catalog changed while reading.")
+        new_profiles = parse_profiles(content)
+        # Older stable tags cannot remove profiles used by already recorded transitions.
+        if set(self.profiles) < set(new_profiles):
+            i.replace(self.catalog_cache, content)
+            self.profiles = new_profiles
 
     def _base(self):
         i = self.installer
@@ -98,7 +142,7 @@ class Maintenance:
         require(saved.resolve() == saved and (saved / "bin/python").is_file(),
                 "The original Python environment is unavailable for recovery.")
         require(i.launcher_hook(original_service.read_bytes()) == i.SERVICE.read_bytes()
-                and digest(i.WORKER.read_bytes()) == LEGACY_HASHES["restart_moonraker.py"],
+                and digest(i.WORKER.read_bytes()) in {LEGACY_HASHES["restart_moonraker.py"], WORKER_SHA},
                 "The managed startup service or restart worker changed.")
         origin = i.git("config", "--get", "remote.origin.url").decode("utf-8").strip().casefold().rstrip("/")
         require(origin in (MOONRAKER_ORIGIN.casefold(), MOONRAKER_ORIGIN.casefold()[:-4]),
@@ -137,14 +181,19 @@ class Maintenance:
         env["PIP_CONFIG_FILE"] = str(i.VENV / "pip.conf")
         require(i.command([*pip, "--version"], "pip version check", env=env).startswith(i.PIP_VERSION),
                 "The installed pip version differs from the managed runtime.")
-        i.command([*pip, "check"], "Package consistency check", timeout=70, env=env)
-        with tempfile.TemporaryDirectory(prefix="k1c-target-requirements-") as directory:
-            path = Path(directory) / "requirements.txt"
-            path.write_bytes(requirements)
-            report = i.command([*pip, "install", "--no-index", "--only-binary=:all:", "--dry-run",
-                                "--quiet", "--report", "-", "-r", path],
-                               "Offline target requirements check", timeout=120, env=env, cwd=i.REPO)
-        require(json.loads(report)["install"] == [], "The target requires a different offline package profile.")
+        try:
+            i.command([*pip, "check"], "Package consistency check", timeout=70, env=env)
+            with tempfile.TemporaryDirectory(prefix="k1c-target-requirements-") as directory:
+                path = Path(directory) / "requirements.txt"
+                path.write_bytes(requirements)
+                report = i.command([*pip, "install", "--no-index", "--only-binary=:all:", "--dry-run",
+                                    "--quiet", "--report", "-", "-r", path],
+                                   "Offline target requirements check", timeout=120, env=env, cwd=i.REPO)
+            if json.loads(report)["install"] == []:
+                return
+        except (i.InstallError, KeyError, ValueError):
+            pass
+        raise OfflineDependenciesError("The target does not have a verified offline package profile.")
 
     def _latest(self):
         git = self.installer.git
@@ -481,7 +530,7 @@ class Maintenance:
         require(i.history() == history, "The job history changed during the single update.")
         self.verify()
 
-    def verify(self):
+    def verify(self, *, announce=True):
         i = self.installer
         base, recovery = self._base()
         record = self._record()
@@ -502,11 +551,13 @@ class Maintenance:
         if registered:
             require(TOOL_NAME in i.api("/machine/update/status")["version_info"],
                     "The independent tool updater did not appear in the update list.")
-            print("Independent tool updater present: " + TOOL_NAME)
+            if announce:
+                print("Independent tool updater present: " + TOOL_NAME)
         self._save(record, "complete")
-        print("Verified target " + record["target"] + " with ready Klipper and offline packages.")
+        if announce:
+            print("Verified target " + record["target"] + " with ready Klipper and offline packages.")
 
-    def rollback_managed(self, record=None):
+    def rollback_managed(self, record=None, *, announce=True):
         i = self.installer
         base, recovery = self._base()
         if record is None:
@@ -540,10 +591,12 @@ class Maintenance:
                     "Managed rollback verification failed. Backups retained.")
             i.pip_probe()
             self._save(record, "rolled-back")
-        print("Managed rollback verified at " + record["source"] + ". Current job history retained.")
+        if announce:
+            print("Managed rollback verified at " + record["source"] + ". Current job history retained.")
 
     def restore_stock(self):
         i = self.installer
+        stop_automatic(i)
         base, recovery = self._base()
         record = self._record()
         chain = []
@@ -582,7 +635,7 @@ def main(argv=None):
     os.environ["GIT_NO_REPLACE_OBJECTS"] = "1"
     os.environ.pop("GIT_SSL_NO_VERIFY", None)
     installer = load_installer()
-    tool = Maintenance(installer, load_profiles())
+    tool = Maintenance(installer)
     try:
         if args.action == "check":
             report = tool.check(args.target)

@@ -8,7 +8,7 @@ from unittest.mock import MagicMock, Mock, call, patch
 
 from k1c_maintenance.managed_config import render_config
 from k1c_maintenance.setup import DeviceState, Setup, run
-from k1c_maintenance.transition import MOONRAKER_ORIGIN, TransitionError, digest
+from k1c_maintenance.transition import MOONRAKER_ORIGIN, OfflineDependenciesError, TransitionError, digest
 
 
 V35 = "43264ce144209740d7e6c6968f52f42cfacd74e6"
@@ -63,6 +63,63 @@ class UnifiedSetupTests(unittest.TestCase):
         return self.state("prepared", pin=V41, transition={
             "phase": "prepared", "source": V39, "target": V41, "profile": "fixture",
         })
+
+    def automatic_offer_fixture(self, state):
+        self.setup.deployment = Mock()
+        self.setup._snapshot = Mock(return_value=state)
+        self.setup._idle_status = Mock()
+        self.setup._stage_next = Mock(return_value=state.report("prepared", target=V41, gui_ready=True))
+        self.m.reload_stable_profiles = Mock()
+        self.m.apply = Mock()
+        self.m.verify = Mock()
+
+    def test_automatic_offer_checks_the_managed_target_without_install_or_apply(self):
+        state = self.state("managed")
+        self.automatic_offer_fixture(state)
+        self.installer.MIN_RESERVE = 100
+        self.installer.DATABASE.stat.return_value.st_size = 100
+        with patch("k1c_maintenance.setup.shutil.disk_usage", return_value=Mock(free=1000)):
+            self.assertTrue(self.setup.offer()["gui_ready"])
+        self.setup.deployment.require_ready.assert_called_once_with()
+        self.m.reload_stable_profiles.assert_called_once_with()
+        self.setup._stage_next.assert_called_once_with(state)
+        self.installer.install.assert_not_called()
+        self.m.apply.assert_not_called()
+        self.provision.assert_not_called()
+
+    def test_automatic_offer_does_not_prepare_while_the_printer_is_busy(self):
+        self.automatic_offer_fixture(self.state("managed"))
+        self.setup._idle_status.side_effect = FixtureInstallError("printer busy")
+        self.assertEqual(self.setup.offer()["reason"], "device_busy_or_not_ready")
+        self.setup._stage_next.assert_not_called()
+        self.m.reload_stable_profiles.assert_not_called()
+
+    def test_automatic_offer_keeps_existing_pin_and_does_not_restage(self):
+        self.automatic_offer_fixture(self.prepared())
+        self.assertEqual(self.setup.offer()["target"], V41)
+        self.setup._stage_next.assert_not_called()
+        self.m.apply.assert_not_called()
+
+    def test_automatic_offer_verifies_a_user_update_before_considering_another(self):
+        landed = self.state("verify_pending", current=V41, pin=V41)
+        verified = self.state("managed", current=V41, pin=V41)
+        self.automatic_offer_fixture(landed)
+        self.setup._snapshot.side_effect = [landed, verified]
+        self.assertEqual(self.setup.offer()["status"], "verified")
+        self.m.verify.assert_called_once_with(announce=False)
+        self.setup._stage_next.assert_not_called()
+        self.m.apply.assert_not_called()
+
+    def test_unavailable_offline_dependency_keeps_the_current_pin(self):
+        state = self.state("managed")
+        self.m._latest = Mock(return_value=V41)
+        self.m._evaluate = Mock(side_effect=OfflineDependenciesError("Unsafe wheelhouse."))
+        self.m.prepare = Mock()
+        report = self.setup._stage_next(state)
+        self.assertEqual(report["reason"], "offline_dependencies_unavailable")
+        self.assertEqual(report["pin"], V39)
+        self.assertFalse(report["gui_ready"])
+        self.m.prepare.assert_not_called()
 
     def normal_process(self, current, remote):
         executable = Mock()
@@ -386,7 +443,7 @@ class UnifiedSetupTests(unittest.TestCase):
         self.m.rollback_managed = Mock()
         result = self.setup._gui(state, own_preparation=True)
         self.assertEqual((result["status"], result["pin"], result["gui_ready"]), ("waiting", V39, False))
-        self.m.rollback_managed.assert_called_once_with()
+        self.m.rollback_managed.assert_called_once_with(announce=False)
 
 
 if __name__ == "__main__":

@@ -2,6 +2,18 @@
 
 [Deutsch](CHANGELOG.de.md) · English
 
+## v0.2.1 (unreleased)
+
+### Added
+
+- An opt-in background service checks eligible Moonraker targets after startup and at roughly five-minute intervals. It prepares an offer while the printer is idle. You confirm the update in the normal **Moonraker** row in Mainsail or Fluidd.
+- Use `tools/setup.py install --enable-auto` on a fresh install or `tools/setup.py enable-auto` from the updated tool checkout on a managed installation. `disable-auto` stops the service and restores the previous pin for a pending offer when safe. `check` reports the local state.
+- The versioned maintenance launcher remains available on the printer if the separate Git checkout is unavailable.
+
+### Changed
+
+- The restart worker coordinates with the previous Moonraker process before attempting to start the service again. This addresses the shutdown race investigated in v0.2.0. Validation of the updated path on a K1C is pending.
+
 ## v0.2.0
 
 ### Added

@@ -6,14 +6,15 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import sqlite3
 import sys
 import tarfile
 from typing import Optional
 
+from .deployment import stop_automatic
 from .managed_config import read_managed_config, render_config
-from .profiles import load_profiles
-from .transition import MOONRAKER_ORIGIN, Maintenance, TransitionError, digest, require
+from .transition import MOONRAKER_ORIGIN, Maintenance, OfflineDependenciesError, TransitionError, digest, require
 
 
 _ERRORS = (OSError, ValueError, KeyError, tarfile.TarError, sqlite3.Error)
@@ -46,11 +47,12 @@ class DeviceState:
 class Setup:
     """Orchestrate the verified legacy installer and the maintenance entry points."""
 
-    def __init__(self, installer, provision, bundle, profiles=None):
+    def __init__(self, installer, provision, bundle, profiles=None, deployment=None):
         self.installer = installer
         self.provision = provision
         self.bundle = Path(bundle)
-        self.maintenance = Maintenance(installer, load_profiles() if profiles is None else profiles)
+        self.maintenance = Maintenance(installer, profiles)
+        self.deployment = deployment
         self.initial_journal = self.maintenance.directory / "initial-upgrade.json"
         self.errors = (*_ERRORS, installer.InstallError)
 
@@ -351,7 +353,7 @@ class Setup:
                     require(same.kind == "prepared" and same == state,
                             "The prepared transition changed. Keep its recovery files.")
                     self._idle_status(same)
-                    m.rollback_managed()
+                    m.rollback_managed(announce=False)
                     return self._waiting(self._snapshot(), "waiting", "gui_offer_not_verified")
                 except self.errors:
                     pass
@@ -364,6 +366,8 @@ class Setup:
         try:
             target = m._latest()
             decision, _, reasons = m._evaluate(state.current, target, fetch=True, official_tip=target)
+        except OfflineDependenciesError:
+            return self._waiting(state, "waiting", "offline_dependencies_unavailable", target=target)
         except self.errors:
             return self._waiting(state, "waiting", "upstream_preflight_unavailable")
         if decision == "already_current":
@@ -387,7 +391,80 @@ class Setup:
                                 next_action=_PENDING_ACTION)
         return self._gui(prepared, own_preparation=True)
 
-    def install(self):
+    def _enable_automatic(self, state):
+        require(self.deployment is not None, "The automatic offer service is unavailable.")
+        require(state.kind in {"managed", "prepared"} and state.tool_entry,
+                "Automatic offers require the managed base and its separate tool entry.")
+        self._idle_status(state)
+        self.deployment.install_worker()
+        self.deployment.enable()
+        return state.report("automatic_enabled", next_action="The next compatible Moonraker offer will appear in the update manager.")
+
+    def enable_auto(self):
+        i = self.installer
+        i.installed_firmware()
+        with i.device_lock(self.maintenance.lock):
+            return self._enable_automatic(self._snapshot())
+
+    def disable_auto(self):
+        i = self.installer
+        m = self.maintenance
+        i.installed_firmware()
+        stop_automatic(i)
+        with i.device_lock(m.lock):
+            try:
+                state = self._snapshot()
+            except self.errors:
+                return {"status": "automatic_disabled_pending", "gui_ready": False,
+                        "reason": "state_unavailable", "next_action": _PENDING_ACTION}
+            if state.kind == "prepared":
+                try:
+                    self._idle_status(state)
+                    m.rollback_managed(announce=False)
+                    return self._snapshot().report("automatic_disabled")
+                except self.errors:
+                    return state.report("automatic_disabled_pending", next_action=_PENDING_ACTION)
+            if state.kind in {"verify_pending", "transition_pending", "initial_pending"}:
+                return state.report("automatic_disabled_pending", next_action=_PENDING_ACTION)
+            return state.report("automatic_disabled")
+
+    def offer(self):
+        """Check and prepare an offer on an opted-in managed device. Never apply it."""
+        i = self.installer
+        m = self.maintenance
+        i.installed_firmware()
+        require(self.deployment is not None, "The automatic offer service is unavailable.")
+        with i.device_lock(m.lock):
+            self.deployment.require_ready()
+            state = self._snapshot()
+            if state.kind not in {"managed", "prepared", "verify_pending"} or not state.tool_entry:
+                return state.report("waiting", reason="managed_tool_or_recovery_required")
+            try:
+                self._idle_status(state)
+            except self.errors:
+                return state.report("waiting", reason="device_busy_or_not_ready")
+            if state.kind == "verify_pending":
+                try:
+                    m.verify(announce=False)
+                except self.errors:
+                    return state.report("transition_pending", reason="verification_failed", next_action=_PENDING_ACTION)
+                return self._snapshot().report("verified", target=state.current)
+            if state.kind == "prepared":
+                # Keep the offer fixed while waiting for the user's click.
+                try:
+                    self._idle_status(state, target=state.pin)
+                except self.errors:
+                    return self._gui(state)
+                return state.report("prepared", target=state.pin, gui_ready=True, next_action=_GUI_ACTION)
+            if shutil.disk_usage(i.DATA).free < i.MIN_RESERVE + i.DATABASE.stat().st_size:
+                return state.report("waiting", reason="insufficient_recovery_space")
+            try:
+                m.reload_stable_profiles()
+            except self.errors:
+                return state.report("waiting", reason="tool_catalog_unavailable")
+            return self._stage_next(state)
+
+    def install(self, *, enable_auto=False):
         """Install the base as necessary and offer one exact eligible GUI update."""
         i = self.installer
         m = self.maintenance
@@ -408,6 +485,8 @@ class Setup:
             if state.kind == "stock":
                 i.install(self.bundle)
                 state = self._snapshot()
+            if self.deployment is not None and (not enable_auto or state.kind in {"initial", "initial_verify"}):
+                self.deployment.install_worker()
             if state.kind == "initial":
                 state = self._finish_initial(state)
             if state.kind == "initial_verify":
@@ -416,6 +495,8 @@ class Setup:
                 m.verify()
                 state = self._snapshot()
             if state.kind == "prepared":
+                if enable_auto:
+                    return self._enable_automatic(state)
                 return self._gui(state)
             require(state.kind == "managed", "Resolve the recorded transition before proceeding with setup.")
             self._idle_status(state)
@@ -433,23 +514,32 @@ class Setup:
                         and registered.pin == state.pin and registered.tool_entry,
                         "The tool entry or the existing Moonraker pin could not be verified.")
                 state = registered
+            if enable_auto:
+                return self._enable_automatic(state)
             return self._stage_next(state)
 
 
-def run(installer, provision, argv=None):
+def run(installer, provision, argv=None, *, deployment=None):
     """Run the unified local command with the launcher's verified installer."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("verify-bundle", "check", "install"))
+    parser.add_argument("action", choices=("verify-bundle", "check", "install", "enable-auto", "disable-auto", "offer"))
+    parser.add_argument("--enable-auto", action="store_true", help="Enable automatic offers during install.")
     parser.add_argument("--bundle", type=Path, default=Path(installer.__file__).resolve().parents[1] / "bundle")
     args = parser.parse_args(argv)
     os.umask(0o077)
     os.environ["GIT_NO_REPLACE_OBJECTS"] = "1"
     try:
-        setup = Setup(installer, provision, args.bundle)
-        action = {"verify-bundle": setup.verify_bundle, "check": setup.check, "install": setup.install}[args.action]
-        result = action()
+        setup = Setup(installer, provision, args.bundle, deployment=deployment)
+        if args.enable_auto and args.action != "install":
+            parser.error("--enable-auto is only supported with install.")
+        actions = {"verify-bundle": setup.verify_bundle, "check": setup.check,
+                   "install": lambda: setup.install(enable_auto=args.enable_auto),
+                   "enable-auto": setup.enable_auto, "disable-auto": setup.disable_auto, "offer": setup.offer}
+        result = actions[args.action]()
+        if deployment is not None and args.action == "check":
+            result["automatic_offer"] = deployment.status()
         print(json.dumps(result, indent=2))
-        return 3 if result["status"] in {"initial_pending", "transition_pending"} else 0
+        return 3 if result["status"] in {"initial_pending", "transition_pending", "automatic_disabled_pending"} else 0
     except (TransitionError, installer.InstallError) as error:
         print(f"Stopped: {error}", file=sys.stderr)
         return 1
