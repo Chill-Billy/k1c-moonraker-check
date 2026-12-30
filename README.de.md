@@ -6,7 +6,7 @@ Das Installations-ZIP enthält die Python-3.13-Laufzeit, lokale Wheels und Wartu
 
 Wenn du Codex, Claude, ChatGPT oder einen anderen Assistenten nutzt, gib ihm diese README und die [assistierte Einrichtungsanleitung](ASSISTED-SETUP.md). Der Assistent kann die Prüfungen und freigegebenen Schritte ausführen. Du bestätigst Änderungen am Drucker und meldest dich bei Bedarf selbst in deinem Client an.
 
-> **v0.2.1 ist unveröffentlicht.** Diese Anleitung beschreibt die geplante, optional aktivierbare Hintergrundprüfung. Der Gerätetest des geänderten Neustarts und der automatischen Vorbereitung steht aus. Für v0.2.0 gilt das [dokumentierte Neustartproblem](CHANGELOG.de.md#v020).
+Am verwalteten K1C erschien das automatisch vorbereitete Angebot v39 → v41 in Mainsail und Fluidd. Nach dem Einzelupdate in Mainsail startete Moonraker selbständig neu und Klipper war wieder bereit. Für v0.2.0 gilt das [dokumentierte Neustartproblem](CHANGELOG.de.md#v020).
 
 ## Aus einem ZIP installieren
 

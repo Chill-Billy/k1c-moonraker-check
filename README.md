@@ -6,7 +6,7 @@ The installer provides the Python 3.13 runtime, offline wheels and maintenance t
 
 If you use Codex, Claude, ChatGPT or another assistant, give it this README and the [assisted setup guide](ASSISTED-SETUP.md). The assistant can perform the checks and run the approved steps. You confirm changes to the printer and authenticate in your own client when needed.
 
-> **v0.2.1 is unreleased.** This guide describes the planned opt-in background check. Validation of the updated restart and offer flow on a K1C is pending. For v0.2.0, see the [documented restart issue](CHANGELOG.md#v020).
+On a managed K1C, we tested the automatic v39-to-v41 offer in Mainsail and Fluidd, then installed it in Mainsail. Moonraker returned automatically with Klipper ready. For v0.2.0, see the [documented restart issue](CHANGELOG.md#v020).
 
 ## Install from one ZIP
 

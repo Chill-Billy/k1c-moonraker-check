@@ -12,7 +12,7 @@
 
 ### Geändert
 
-- Der Neustartprozess koordiniert das Ende des vorherigen Moonraker-Prozesses, bevor er den Dienst startet. Das adressiert den in v0.2.0 untersuchten Konflikt beim Herunterfahren. Der Gerätetest des geänderten Ablaufs am K1C steht aus.
+- Der Neustarthelfer wartet auf das Ende des vorherigen Moonraker-Prozesses, bevor er den Dienst startet. Ein verwalteter K1C bot v41 von v39 aus automatisch in Mainsail und Fluidd an. Nach dem Moonraker-Einzelupdate in Mainsail startete der Dienst selbständig neu. Klipper war bereit. Druckverlauf, Python-Laufzeit und lokale Erweiterungen blieben erhalten.
 
 ## v0.2.0
 

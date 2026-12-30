@@ -12,7 +12,7 @@
 
 ### Changed
 
-- The restart worker coordinates with the previous Moonraker process before attempting to start the service again. This addresses the shutdown race investigated in v0.2.0. Validation of the updated path on a K1C is pending.
+- The restart worker waits for the previous Moonraker process to exit before starting the service again. A managed K1C automatically offered v41 from v39 in Mainsail and Fluidd. The single Moonraker update in Mainsail restarted the service automatically, with Klipper ready and the print history, Python runtime and local extensions preserved.
 
 ## v0.2.0
 
