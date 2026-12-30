@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "artifacts": {
+    "runtime": "0d62f1395ac6bf4fe84cc4be25e0c15637b3a7b53fed56c5fbd431c3d89cfd93",
+    "wheels": "1f3fe60dfda0ad1d6b36ef5e017e5c45a952385bf7851070e857eaaec1483f8f",
+    "lock": "298130216e1bd46c32737598f2fbd62663e1d8feb33129152247c0fcd5c4363e"
+  }
+}

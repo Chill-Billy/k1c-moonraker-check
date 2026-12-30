@@ -1,0 +1,1389 @@
+{
+  "build_recipe_attribution": {
+    "license": "MIT",
+    "notices": [
+      {
+        "path": "build-recipe/OpenCreator-LICENSE.txt",
+        "sha256": "69c17e348eaf0c44034bdac3247430383f697b73241523be0d1c06e4a0ded73f",
+        "upstream_member": "LICENSE"
+      }
+    ],
+    "source": "https://github.com/FlashForge-C5-Modding-Group/build-python-13/tree/0544815e42ceb1fbe7f578b08c897362871df653"
+  },
+  "python_target": "CPython 3.13.18 Linux little-endian MIPS32r2 o32 hard-float NaN2008",
+  "runtime": {
+    "CPython": {
+      "changes": {
+        "date": "2026-12-30",
+        "patch": {
+          "path": "changes/cpython-3.13.18-pip-seed.patch.txt",
+          "sha256": "1cd5018a5c19b23d8fb5bfbd7bf6f079462266c13f890648b96ebd0c699ec747"
+        },
+        "source_files": [
+          {
+            "changed_sha256": "0a96a54a0dc933f853edbd13c37cc2bd0ce511be3049de78eac38d436559773c",
+            "source_path": "Lib/ensurepip/__init__.py",
+            "upstream_sha256": "7a059d9be176d8ecdc21a76a05c873d7dd07606adc647096a727a7c597dbe088"
+          }
+        ]
+      },
+      "notices": [
+        {
+          "path": "runtime/CPython/LICENSE",
+          "sha256": "78b12c3a81360b357002334f0e70ea0e92eebf7a9b358805c03c48484945f3bb",
+          "upstream_member": "Python-3.13.18/LICENSE"
+        },
+        {
+          "path": "runtime/CPython/incorporated-software-COPYRIGHT.rst",
+          "sha256": "952ac05720d7f1dcb63589b35eb0931b1442eb250230a4ad31198eddf0ad6abc",
+          "upstream_member": "Python-3.13.18/Doc/license.rst"
+        },
+        {
+          "path": "runtime/CPython/expat-COPYING.txt",
+          "sha256": "31b15de82aa19a845156169a17a5488bf597e561b2c318d159ed583139b25e87",
+          "upstream_member": "Python-3.13.18/Modules/expat/COPYING"
+        }
+      ],
+      "source": {
+        "filename": "Python-3.13.18.tar.xz",
+        "sha256": "abb0102e6d4ae027509bcb82327d9dd85515b44a3ba8ad538cfc5e9847029f68",
+        "url": "https://www.python.org/ftp/python/3.13.18/Python-3.13.18.tar.xz"
+      },
+      "version": "3.13.18"
+    },
+    "Certifi": {
+      "certificate_payload_sha256": "50f79f98dac192b20dbf73f35c56f0b0c557ab267ff5199d1117cc1180b70785",
+      "license": "MPL-2.0",
+      "notices": [
+        {
+          "path": "runtime/Certifi-2026.10.19/LICENSE",
+          "sha256": "e93716da6b9c0d5a4a1df60fe695b370f0695603d21f6f83f053e42cfc10caf7",
+          "upstream_member": "certifi-2026.10.19/LICENSE"
+        }
+      ],
+      "provenance": "Standalone CA store copied byte for byte from the original CPython-bundled Certifi 2026.10.19 data. Independent of the selected ensurepip seed.",
+      "runtime_file": "ssl/cert.pem",
+      "source": {
+        "filename": "certifi-2026.10.19.tar.gz",
+        "sha256": "035c1e85572b141bf1c3a3eff0e33a8eb74917522f2559075ff8d2fea780a1ae",
+        "url": "https://files.pythonhosted.org/packages/a6/bd/1436c50cc46699de0230fbaacc1d1de7bfec413176099949e9d5112e88f2/certifi-2026.10.19.tar.gz"
+      },
+      "version": "2026.10.19"
+    },
+    "IJG-JPEG": {
+      "notices": [
+        {
+          "path": "runtime/IJG-JPEG/README-LICENSE.txt",
+          "sha256": "913af09f785683accdf660b85dcf27fdd567d4ad649daa95cb8771b040db79d1",
+          "upstream_member": "jpeg-10/README"
+        }
+      ],
+      "source": {
+        "filename": "jpegsrc.v10.tar.gz",
+        "sha256": "8b9eaa13242690ebd03e1728ab1edf97a81a78ed6e83624d493655f31ac95ab5",
+        "url": "https://www.ijg.org/files/jpegsrc.v10.tar.gz"
+      },
+      "version": "10"
+    },
+    "OpenSSL": {
+      "notices": [
+        {
+          "path": "runtime/OpenSSL/LICENSE.txt",
+          "sha256": "7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a",
+          "upstream_member": "openssl-3.5.10/LICENSE.txt"
+        }
+      ],
+      "source": {
+        "filename": "openssl-3.5.10.tar.gz",
+        "sha256": "809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03",
+        "url": "https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz"
+      },
+      "version": "3.5.10"
+    },
+    "SQLite": {
+      "notices": [
+        {
+          "path": "runtime/SQLite/public-domain-notice.txt",
+          "sha256": "49cf7bcb103eb3244150a23bb23d840370a4762914faf1b450072a4b03c14670",
+          "upstream_member": "sqlite-autoconf-3550000/sqlite3.c"
+        }
+      ],
+      "source": {
+        "filename": "sqlite-autoconf-3550000.tar.gz",
+        "sha256": "1d9c4569215c99f8e8e1c4a8aa405a89105de45bb1ce010a6bfba9dfa74049e8",
+        "url": "https://sqlite.org/2026/sqlite-autoconf-3550000.tar.gz"
+      },
+      "version": "3.55.0"
+    },
+    "XZ-Utils": {
+      "notices": [
+        {
+          "path": "runtime/XZ-Utils/COPYING",
+          "sha256": "616a3ad264ce29b8f1cb97e53037b139d406899ca8d1f799651e17bfa09830b8",
+          "upstream_member": "xz-5.8.5/COPYING"
+        },
+        {
+          "path": "runtime/XZ-Utils/COPYING.0BSD.txt",
+          "sha256": "0b01625d853911cd0e2e088dcfb743261034a091bb379246cb25a14cc4c74bf1",
+          "upstream_member": "xz-5.8.5/COPYING.0BSD"
+        },
+        {
+          "path": "runtime/XZ-Utils/COPYING.GPLv2.txt",
+          "sha256": "edaef632cbb643e4e7a221717a6c441a4c1a7c918e6e4d56debc3d8739b233f6",
+          "upstream_member": "xz-5.8.5/COPYING.GPLv2"
+        },
+        {
+          "path": "runtime/XZ-Utils/COPYING.GPLv3.txt",
+          "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+          "upstream_member": "xz-5.8.5/COPYING.GPLv3"
+        },
+        {
+          "layout_normalization": {
+            "code_point": "U+000C",
+            "count": 9,
+            "operation": "replace form feed with LF (U+000A)",
+            "original_sha256": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95",
+            "original_source": "Exact upstream member identified by this entry, also preserved in the runtime package."
+          },
+          "path": "runtime/XZ-Utils/COPYING.LGPLv2.1.txt",
+          "sha256": "aadc43ac29e3385e70cf70e54432790f47e9527d7a190fd90275b9860d768cb9",
+          "upstream_member": "xz-5.8.5/COPYING.LGPLv2.1"
+        }
+      ],
+      "source": {
+        "filename": "xz-5.8.5.tar.gz",
+        "sha256": "7393bd41ebac79c9817547f27b599a55db5574978f5902453f5a9e6665fec789",
+        "url": "https://github.com/tukaani-project/xz/releases/download/v5.8.5/xz-5.8.5.tar.gz"
+      },
+      "version": "5.8.5"
+    },
+    "bzip2": {
+      "notices": [
+        {
+          "path": "runtime/bzip2/LICENSE",
+          "sha256": "c6dbbf828498be844a89eaa3b84adbab3199e342eb5cb2ed2f0d4ba7ec0f38a3",
+          "upstream_member": "bzip2-1.0.8/LICENSE"
+        }
+      ],
+      "source": {
+        "filename": "bzip2-1.0.8.tar.gz",
+        "sha256": "ab5a03176ee106d3f0fa90e381da478ddae405918153cca248e682cd0c4a2269",
+        "url": "https://sourceware.org/pub/bzip2/bzip2-1.0.8.tar.gz"
+      },
+      "version": "1.0.8"
+    },
+    "libffi": {
+      "notices": [
+        {
+          "path": "runtime/libffi/LICENSE",
+          "sha256": "17b64dc60f3b6897a60f971e288b973f655c2edcdf08b25f3c3dd5549857881c",
+          "upstream_member": "libffi-3.8.3/LICENSE"
+        }
+      ],
+      "source": {
+        "filename": "libffi-3.8.3.tar.gz",
+        "sha256": "ec4eced49619165c5a18a66b00a0a501250e74eb1b0e7b6547c8beabf95a98e2",
+        "url": "https://github.com/libffi/libffi/releases/download/v3.8.3/libffi-3.8.3.tar.gz"
+      },
+      "version": "3.8.3"
+    },
+    "libsodium": {
+      "notices": [
+        {
+          "path": "runtime/libsodium/LICENSE",
+          "sha256": "508a76d186356c0dd807a670ef510964f8724557024796a2c426c6c0e19ab683",
+          "upstream_member": "libsodium-1.0.23/LICENSE"
+        }
+      ],
+      "source": {
+        "filename": "libsodium-1.0.23.tar.gz",
+        "sha256": "7a43b97568d3a6b6dbfe1ccef8f13a7a0a04d8ec06499c0353014d5bfe47adf4",
+        "url": "https://download.libsodium.org/libsodium/releases/libsodium-1.0.23.tar.gz"
+      },
+      "version": "1.0.23"
+    },
+    "pip": {
+      "bundled_by": "CPython ensurepip with the seed selector updated",
+      "input_wheel": {
+        "filename": "pip-26.3.1-py3-none-any.whl",
+        "sha256": "5a08f47025d7d2502ca1434017098ba9ad26ab253cbfde8065aa4accc0d22afb",
+        "url": "https://files.pythonhosted.org/packages/81/58/267b69da183283de67d6f1567dca30b7725f556a5a96451a096e426097e4/pip-26.3.1-py3-none-any.whl"
+      },
+      "notices": [
+        {
+          "layout_normalization": {
+            "code_point": "U+200B",
+            "count": 1,
+            "operation": "remove zero-width space",
+            "original_sha256": "f8998e1ed3151771c2fbc899ccf0e18b0817d425dff4983eb0fede4e48db47e4",
+            "original_source": "Exact upstream member identified by this entry, also preserved in the runtime package."
+          },
+          "path": "runtime/pip-26.3.1/AUTHORS.txt",
+          "sha256": "bd97e01d04b4f215ee633f6463854fdbde85c7367b31fe6f02875ed53455b1c7",
+          "upstream_member": "pip-26.3.1.dist-info/licenses/AUTHORS.txt"
+        },
+        {
+          "path": "runtime/pip-26.3.1/LICENSE.txt",
+          "sha256": "634300a669d49aeae65b12c6c48c924c51a4cdf3d1ff086dc3456dc8bcaa2104",
+          "upstream_member": "pip-26.3.1.dist-info/licenses/LICENSE.txt"
+        },
+        {
+          "path": "runtime/pip-26.3.1/src/pip/_vendor/cachecontrol/LICENSE.txt",
+          "sha256": "86eeee87be2a43f3ff1f56496f451f69243926f025fedbb033666c304c4c161b",
+          "upstream_member": "pip-26.3.1.dist-info/licenses/src/pip/_vendor/cachecontrol/LICENSE.txt"
+        },
+        {
+          "path": "runtime/pip-26.3.1/src/pip/_vendor/certifi/LICENSE",
+          "sha256": "e93716da6b9c0d5a4a1df60fe695b370f0695603d21f6f83f053e42cfc10caf7",
+          "upstream_member": "pip-26.3.1.dist-info/licenses/src/pip/_vendor/certifi/LICENSE"
+        },
+        {
+          "path": "runtime/pip-26.3.1/src/pip/_vendor/distlib/LICENSE.txt",
+          "sha256": "808e10c8a6ab8deb149ff9b3fb19f447a808094606d712a9ca57fead3552599d",
+          "upstream_member": "pip-26.3.1.dist-info/licenses/src/pip/_vendor/distlib/LICENSE.txt"
+        },
+        {
+          "path": "runtime/pip-26.3.1/src/pip/_vendor/distro/LICENSE",
+          "sha256": "cb5e8e7e5f4a3988e1063c142c60dc2df75605f4c46515e776e3aca6df976e14",
+          "upstream_member": "pip-26.3.1.dist-info/licenses/src/pip/_vendor/distro/LICENSE"
+        },
+        {
+          "path": "runtime/pip-26.3.1/src/pip/_vendor/idna/LICENSE.md",
+          "sha256": "1a9a4f0e3d479a27240ddd59a9137a66ab4a0f9dfdc8ca6188cc0bfd85187f04",
+          "upstream_member": "pip-26.3.1.dist-info/licenses/src/pip/_vendor/idna/LICENSE.md"
+        },
+        {
+          "path": "runtime/pip-26.3.1/src/pip/_vendor/msgpack/COPYING",
+          "sha256": "492dedba85da5872f78e6091bcd1fea474d660d35acb4dee964b8aab3f007427",
+          "upstream_member": "pip-26.3.1.dist-info/licenses/src/pip/_vendor/msgpack/COPYING"
+        },
+        {
+          "path": "runtime/pip-26.3.1/src/pip/_vendor/packaging/LICENSE",
+          "sha256": "cad1ef5bd340d73e074ba614d26f7deaca5c7940c3d8c34852e65c4909686c48",
+          "upstream_member": "pip-26.3.1.dist-info/licenses/src/pip/_vendor/packaging/LICENSE"
+        },
+        {
+          "path": "runtime/pip-26.3.1/src/pip/_vendor/packaging/LICENSE.APACHE.txt",
+          "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+          "upstream_member": "pip-26.3.1.dist-info/licenses/src/pip/_vendor/packaging/LICENSE.APACHE"
+        },
+        {
+          "path": "runtime/pip-26.3.1/src/pip/_vendor/packaging/LICENSE.BSD.txt",
+          "sha256": "b70e7e9b742f1cc6f948b34c16aa39ffece94196364bc88ff0d2180f0028fac5",
+          "upstream_member": "pip-26.3.1.dist-info/licenses/src/pip/_vendor/packaging/LICENSE.BSD"
+        },
+        {
+          "path": "runtime/pip-26.3.1/src/pip/_vendor/pkg_resources/LICENSE",
+          "sha256": "86da0f01aeae46348a3c3d465195dc1ceccde79f79e87769a64b8da04b2a4741",
+          "upstream_member": "pip-26.3.1.dist-info/licenses/src/pip/_vendor/pkg_resources/LICENSE"
+        },
+        {
+          "path": "runtime/pip-26.3.1/src/pip/_vendor/platformdirs/LICENSE",
+          "sha256": "29e0fd62e929850e86eb28c3fdccf0cefdf4fa94879011cffb3d0d4bed6d4db6",
+          "upstream_member": "pip-26.3.1.dist-info/licenses/src/pip/_vendor/platformdirs/LICENSE"
+        },
+        {
+          "path": "runtime/pip-26.3.1/src/pip/_vendor/pygments/LICENSE",
+          "sha256": "a9d66f1d526df02e29dce73436d34e56e8632f46c275bbdffc70569e882f9f17",
+          "upstream_member": "pip-26.3.1.dist-info/licenses/src/pip/_vendor/pygments/LICENSE"
+        },
+        {
+          "path": "runtime/pip-26.3.1/src/pip/_vendor/pyproject_hooks/LICENSE",
+          "sha256": "1b22b049b5267d6dfc23a67bf4a84d8ec04b9fdfb1a51d360e42b4342c8b4154",
+          "upstream_member": "pip-26.3.1.dist-info/licenses/src/pip/_vendor/pyproject_hooks/LICENSE"
+        },
+        {
+          "path": "runtime/pip-26.3.1/src/pip/_vendor/requests/LICENSE",
+          "sha256": "09e8a9bcec8067104652c168685ab0931e7868f9c8284b66f5ae6edae5f1130b",
+          "upstream_member": "pip-26.3.1.dist-info/licenses/src/pip/_vendor/requests/LICENSE"
+        },
+        {
+          "path": "runtime/pip-26.3.1/src/pip/_vendor/resolvelib/LICENSE",
+          "sha256": "f388fd38cad13112c1dc0f669bbe80e7f84541edbafb72f3030d2ca7642c3c9d",
+          "upstream_member": "pip-26.3.1.dist-info/licenses/src/pip/_vendor/resolvelib/LICENSE"
+        },
+        {
+          "path": "runtime/pip-26.3.1/src/pip/_vendor/rich/LICENSE",
+          "sha256": "deed7c17a4318158190a3ea239cc879a5a50271cebb98ae7025f48fbe58dca15",
+          "upstream_member": "pip-26.3.1.dist-info/licenses/src/pip/_vendor/rich/LICENSE"
+        },
+        {
+          "path": "runtime/pip-26.3.1/src/pip/_vendor/tomli/LICENSE",
+          "sha256": "b80816b0d530b8accb4c2211783790984a6e3b61922c2b5ee92f3372ab2742fe",
+          "upstream_member": "pip-26.3.1.dist-info/licenses/src/pip/_vendor/tomli/LICENSE"
+        },
+        {
+          "path": "runtime/pip-26.3.1/src/pip/_vendor/tomli_w/LICENSE",
+          "sha256": "b80816b0d530b8accb4c2211783790984a6e3b61922c2b5ee92f3372ab2742fe",
+          "upstream_member": "pip-26.3.1.dist-info/licenses/src/pip/_vendor/tomli_w/LICENSE"
+        },
+        {
+          "path": "runtime/pip-26.3.1/src/pip/_vendor/truststore/LICENSE",
+          "sha256": "33be7b7e8fa4fd19b1760e1a8ed8a668bdab852c91b692dd41424bcb725a9fca",
+          "upstream_member": "pip-26.3.1.dist-info/licenses/src/pip/_vendor/truststore/LICENSE"
+        },
+        {
+          "path": "runtime/pip-26.3.1/src/pip/_vendor/urllib3/LICENSE.txt",
+          "sha256": "130e3a64d5fdd5d096a752694634a7d9df284469de86e5732100268041e3d686",
+          "upstream_member": "pip-26.3.1.dist-info/licenses/src/pip/_vendor/urllib3/LICENSE.txt"
+        },
+        {
+          "path": "runtime/pip-26.3.1/vendor.txt",
+          "sha256": "11885a895536bbc3dbf956f493d775fab0ba0bcde182b8d2549f2cbd2ed9fd76",
+          "upstream_member": "pip/_vendor/vendor.txt"
+        }
+      ],
+      "replaces_cpython_seed": {
+        "version": "26.2.2",
+        "wheel": {
+          "filename": "pip-26.2.2-py3-none-any.whl",
+          "sha256": "fd7f4dfa8190e014013b9f08f3e973f4e4c26ffd179a204895533a7254813a70",
+          "url": "https://files.pythonhosted.org/packages/3f/06/3e4420302363fbb71be3c7f35ce042f54bfca330e3e66b3a2e3c4cca579f/pip-26.2.2-py3-none-any.whl"
+        }
+      },
+      "source": {
+        "filename": "pip-26.3.1.tar.gz",
+        "sha256": "ee241985dd691cdaad474d27452e5014a546fb24b174c8b6419f8b77792c6a79",
+        "url": "https://files.pythonhosted.org/packages/a0/8b/08f444d34df3d628402a0ab6ba23de930808fe69f56f4a6cd25aecbf7609/pip-26.3.1.tar.gz"
+      },
+      "vendored_certifi": {
+        "certificate_payload_sha256": "2ef52ad56b4803e264045c915e55c236cbfa045b84b81efefc218a19eb44bd2b",
+        "license_path": "runtime/pip-26.3.1/src/pip/_vendor/certifi/LICENSE",
+        "license_sha256": "e93716da6b9c0d5a4a1df60fe695b370f0695603d21f6f83f053e42cfc10caf7",
+        "source": {
+          "filename": "certifi-2026.10.23.tar.gz",
+          "sha256": "a9895e6e2758b371e0545e321a3a8fd1fcfd9829ada8824a936dfb16aaaf36cd",
+          "url": "https://files.pythonhosted.org/packages/fd/11/b524cbd9bbdaca58608e4cf4053fd463417549e1959fa8d3aa18319f9555/certifi-2026.10.23.tar.gz"
+        },
+        "version": "2026.10.23"
+      },
+      "version": "26.3.1"
+    },
+    "zlib": {
+      "notices": [
+        {
+          "path": "runtime/zlib/LICENSE",
+          "sha256": "e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2",
+          "upstream_member": "zlib-1.4/LICENSE"
+        }
+      ],
+      "source": {
+        "filename": "zlib-1.4.tar.gz",
+        "sha256": "02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584",
+        "url": "https://zlib.net/zlib-1.4.tar.gz"
+      },
+      "version": "1.4"
+    }
+  },
+  "wheelhouse": {
+    "archive": {
+      "filename": "k1c-moonraker-wheels-cp313-linux-mips.tar.gz",
+      "sha256": "1f3fe60dfda0ad1d6b36ef5e017e5c45a952385bf7851070e857eaaec1483f8f"
+    },
+    "host_build_inputs": {
+      "cython": {
+        "filename": "cython-3.3.2-py3-none-any.whl",
+        "sha256": "93ebae3f7d1cd0ce5e49cdc8df2e83c54596fe2f1971767738efb78f43e4032b",
+        "url": "https://files.pythonhosted.org/packages/27/c1/b51acd1bb1f807c6a8b7ac3b2f1cd9b65bdea8a54daa4423e4bd4060c66d/cython-3.3.2-py3-none-any.whl",
+        "version": "3.3.2"
+      },
+      "packaging": {
+        "filename": "packaging-26.4-py3-none-any.whl",
+        "sha256": "81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2",
+        "url": "https://files.pythonhosted.org/packages/ba/7b/5504f91c9c2733f693d7759e50ede5d27119d4da7e5836c46d3b5ff81d56/packaging-26.4-py3-none-any.whl",
+        "version": "26.4"
+      },
+      "pip": {
+        "filename": "pip-26.3.1-py3-none-any.whl",
+        "sha256": "5a08f47025d7d2502ca1434017098ba9ad26ab253cbfde8065aa4accc0d22afb",
+        "url": "https://files.pythonhosted.org/packages/81/58/267b69da183283de67d6f1567dca30b7725f556a5a96451a096e426097e4/pip-26.3.1-py3-none-any.whl",
+        "version": "26.3.1"
+      },
+      "poetry-core": {
+        "filename": "poetry_core-2.5.0-py3-none-any.whl",
+        "sha256": "98ee465b66f7e14bb9fbe68fb5e00d0cff184f036993ec94610ae4b5612f3add",
+        "url": "https://files.pythonhosted.org/packages/b7/25/7ed0a2ea4fe12f7fd0394387b5debbcd6fdbd06e5ac9daab96ba11471da8/poetry_core-2.5.0-py3-none-any.whl",
+        "version": "2.5.0"
+      },
+      "pybind11": {
+        "filename": "pybind11-3.1.0-py3-none-any.whl",
+        "sha256": "b8488090f8acffbcb6b5d6a85571a6827a0a2981ffb75e5a0b27b87c4a6b7dd0",
+        "url": "https://files.pythonhosted.org/packages/33/fd/8762f7ee3e4e4be6d1d846cffb4916dd9bb02b2f800d3603718a0efe494c/pybind11-3.1.0-py3-none-any.whl",
+        "version": "3.1.0"
+      },
+      "setuptools": {
+        "filename": "setuptools-84.2.1-py3-none-any.whl",
+        "sha256": "ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2",
+        "url": "https://files.pythonhosted.org/packages/ef/55/6dc6d6bb953bdfc52519a0059592c52b6e3b8ad51cf8256dffceb55b0610/setuptools-84.2.1-py3-none-any.whl",
+        "version": "84.2.1"
+      },
+      "wheel": {
+        "filename": "wheel-0.48.0-py3-none-any.whl",
+        "sha256": "3217dcc807155e45db462d7ef2431f5ddda0d7273b700d05a67b271ceb1287ab",
+        "url": "https://files.pythonhosted.org/packages/2e/29/69cfbb602cd91690c55d38ba9fe53e6a7e76a6fa647bf38f19c138d25449/wheel-0.48.0-py3-none-any.whl",
+        "version": "0.48.0"
+      }
+    },
+    "requirements": {
+      "filename": "requirements-cp313-linux-mips.txt",
+      "sha256": "298130216e1bd46c32737598f2fbd62663e1d8feb33129152247c0fcd5c4363e"
+    },
+    "wheels": {
+      "aiofiles": {
+        "declared_license_files": [
+          "LICENSE",
+          "NOTICE"
+        ],
+        "input": {
+          "filename": "aiofiles-25.1.0-py3-none-any.whl",
+          "sha256": "abe311e527c862958650f9438e859c1fa7568a141b22abcd015e120e86a85695",
+          "url": "https://files.pythonhosted.org/packages/bc/8a/340a1555ae33d7354dbca4faa54948d76d89a27ceef032c8c3bc661d003e/aiofiles-25.1.0-py3-none-any.whl"
+        },
+        "license_classifiers": [
+          "License :: OSI Approved :: Apache Software License"
+        ],
+        "license_field": "Apache-2.0",
+        "notices": [
+          {
+            "path": "wheelhouse/aiofiles/LICENSE",
+            "sha256": "cb5e8e7e5f4a3988e1063c142c60dc2df75605f4c46515e776e3aca6df976e14",
+            "upstream_member": "aiofiles-25.1.0.dist-info/licenses/LICENSE"
+          },
+          {
+            "path": "wheelhouse/aiofiles/NOTICE",
+            "sha256": "104c58d1d450bd6474c09d8b64bc0182733a60ac3d8c253e334cde8294520ff1",
+            "upstream_member": "aiofiles-25.1.0.dist-info/licenses/NOTICE"
+          }
+        ],
+        "provenance": "upstream wheel",
+        "version": "25.1.0",
+        "wheel": {
+          "filename": "aiofiles-25.1.0-py3-none-any.whl",
+          "sha256": "abe311e527c862958650f9438e859c1fa7568a141b22abcd015e120e86a85695"
+        }
+      },
+      "apprise": {
+        "declared_license_files": [
+          "LICENSE"
+        ],
+        "input": {
+          "filename": "apprise-2.4.0-py3-none-any.whl",
+          "sha256": "99c154c730ec8bec469aeb7b35c110801f74c89947c566cfa285e67cf16655ac",
+          "url": "https://files.pythonhosted.org/packages/cf/38/71c1bb9d94f60ea50928383acd8b9d536697b432d290000d5aeb3a7fb661/apprise-2.4.0-py3-none-any.whl"
+        },
+        "license_field": "BSD-2-Clause",
+        "notices": [
+          {
+            "path": "wheelhouse/apprise/LICENSE",
+            "sha256": "9ac007e806bd7199cf3158adff83a16351ae85c46373c3533a98b961975103f2",
+            "upstream_member": "apprise-2.4.0.dist-info/licenses/LICENSE"
+          }
+        ],
+        "provenance": "upstream wheel",
+        "version": "2.4.0",
+        "wheel": {
+          "filename": "apprise-2.4.0-py3-none-any.whl",
+          "sha256": "99c154c730ec8bec469aeb7b35c110801f74c89947c566cfa285e67cf16655ac"
+        }
+      },
+      "certifi": {
+        "certificate_payload_sha256": "bb92c6ac31c92f4f553bffd6bf093db02c858c23e111b0b4df9bafa3fdbe00d1",
+        "declared_license_files": [
+          "LICENSE"
+        ],
+        "input": {
+          "filename": "certifi-2026.11.20-py3-none-any.whl",
+          "sha256": "7422df25243767b9877031a2248cb14d09ddac9beee846f4cef3d5c9191d488f",
+          "url": "https://files.pythonhosted.org/packages/6d/39/5eec3296860b94ac20bb8ed807725b88f6adfab3f343df592afd975f5f86/certifi-2026.11.20-py3-none-any.whl"
+        },
+        "license_classifiers": [
+          "License :: OSI Approved :: Mozilla Public License 2.0 (MPL 2.0)"
+        ],
+        "license_field": "MPL-2.0",
+        "notices": [
+          {
+            "path": "wheelhouse/certifi/LICENSE",
+            "sha256": "e93716da6b9c0d5a4a1df60fe695b370f0695603d21f6f83f053e42cfc10caf7",
+            "upstream_member": "certifi-2026.11.20.dist-info/licenses/LICENSE"
+          }
+        ],
+        "provenance": "upstream wheel",
+        "source": {
+          "filename": "certifi-2026.11.20.tar.gz",
+          "sha256": "af1cb240a8133f105aa52684a3a3258339d7f2fd0bd4e2812698ff5cf5588c4e",
+          "url": "https://files.pythonhosted.org/packages/51/33/4cd27639502f010084bcef7a2036391dd637439901341ce1a530f36f6e51/certifi-2026.11.20.tar.gz"
+        },
+        "version": "2026.11.20",
+        "wheel": {
+          "filename": "certifi-2026.11.20-py3-none-any.whl",
+          "sha256": "7422df25243767b9877031a2248cb14d09ddac9beee846f4cef3d5c9191d488f"
+        }
+      },
+      "charset-normalizer": {
+        "declared_license_files": [
+          "LICENSE"
+        ],
+        "input": {
+          "filename": "charset_normalizer-3.5.3-py3-none-any.whl",
+          "sha256": "96e268b0cbda016ac519513294fcd17032264085b600abaac58b93049477e132",
+          "url": "https://files.pythonhosted.org/packages/d2/0d/07ab8eb9b7015274353eac2add4067bde1ab1b51912bbae505392905eedd/charset_normalizer-3.5.3-py3-none-any.whl"
+        },
+        "license_field": "MIT",
+        "notices": [
+          {
+            "path": "wheelhouse/charset-normalizer/LICENSE",
+            "sha256": "6d0d41bfe170ac6c7dc248c9a63e254d0fb45a60d50a8257d0af92c6e249b887",
+            "upstream_member": "charset_normalizer-3.5.3.dist-info/licenses/LICENSE"
+          }
+        ],
+        "provenance": "upstream wheel",
+        "version": "3.5.3",
+        "wheel": {
+          "filename": "charset_normalizer-3.5.3-py3-none-any.whl",
+          "sha256": "96e268b0cbda016ac519513294fcd17032264085b600abaac58b93049477e132"
+        }
+      },
+      "click": {
+        "declared_license_files": [
+          "LICENSE.txt"
+        ],
+        "input": {
+          "filename": "click-8.5.1-py3-none-any.whl",
+          "sha256": "8bb5376d2006950386f8c6427613334a2acadc5f559cb80e638d00b4df957e37",
+          "url": "https://files.pythonhosted.org/packages/31/7d/164b7ffc8624fe9efb4221bf9af485d5c1e41b9ae118045d2b6dc5457d8b/click-8.5.1-py3-none-any.whl"
+        },
+        "license_expression": "BSD-3-Clause",
+        "notices": [
+          {
+            "path": "wheelhouse/click/LICENSE.txt",
+            "sha256": "9a8ad106a394e853bfe21f42f4e72d592819a22805d991b5f3275029292b658d",
+            "upstream_member": "click-8.5.1.dist-info/licenses/LICENSE.txt"
+          }
+        ],
+        "provenance": "upstream wheel",
+        "version": "8.5.1",
+        "wheel": {
+          "filename": "click-8.5.1-py3-none-any.whl",
+          "sha256": "8bb5376d2006950386f8c6427613334a2acadc5f559cb80e638d00b4df957e37"
+        }
+      },
+      "dbus-fast": {
+        "changes": {
+          "date": "2026-12-30",
+          "patch": {
+            "path": "changes/dbus-fast-5.2.0-pure-wheel.patch.txt",
+            "sha256": "fd4d55d33d58dccd4275c0fb0b5609ea5683c3a8a164a582ecc0dfed47d0b82e"
+          },
+          "source_files": [
+            {
+              "changed_sha256": "2e165060b948c945397a147aa8d42cbe576dd3d38310e6342b9b0fbf968bebb9",
+              "source_path": "pyproject.toml",
+              "upstream_sha256": "341c5c168427c4f400da53ccb56a1dbe413f677a68694f819d4fa7686e6ca346"
+            }
+          ]
+        },
+        "declared_license_files": [
+          "LICENSE"
+        ],
+        "input": {
+          "filename": "dbus_fast-5.2.0.tar.gz",
+          "sha256": "a4a5dddc04b1ade5eb7650d791e2f6fb7c1334595593473914e78a2526ecddda",
+          "url": "https://files.pythonhosted.org/packages/4c/5b/ce64b8788c10a8bd313c8638b28be5dccdd5c2daf14839f23aff37e0b39d/dbus_fast-5.2.0.tar.gz"
+        },
+        "license_classifiers": [
+          "License :: OSI Approved :: MIT License"
+        ],
+        "license_field": "MIT",
+        "notices": [
+          {
+            "path": "wheelhouse/dbus-fast/LICENSE",
+            "sha256": "c37e9c75110e01d1f0c5360dc7d7776a30ac5f70d2440db214423e4b7a77a6af",
+            "upstream_member": "dbus_fast-5.2.0.dist-info/licenses/LICENSE"
+          }
+        ],
+        "provenance": "built from upstream source",
+        "version": "5.2.0",
+        "wheel": {
+          "filename": "dbus_fast-5.2.0-py3-none-any.whl",
+          "sha256": "3e766c796289a03c6ac39703bfa8541e132665fa62ebde3e3674262571cb421c"
+        }
+      },
+      "distro": {
+        "declared_license_files": [
+          "LICENSE"
+        ],
+        "input": {
+          "filename": "distro-1.9.0-py3-none-any.whl",
+          "sha256": "7bffd925d65168f85027d8da9af6bddab658135b840670a223589bc0c8ef02b2",
+          "url": "https://files.pythonhosted.org/packages/12/b3/231ffd4ab1fc9d679809f356cebee130ac7daa00d6d6f3206dd4fd137e9e/distro-1.9.0-py3-none-any.whl"
+        },
+        "license_classifiers": [
+          "License :: OSI Approved :: Apache Software License"
+        ],
+        "license_field": "Apache License, Version 2.0",
+        "notices": [
+          {
+            "path": "wheelhouse/distro/LICENSE",
+            "sha256": "cb5e8e7e5f4a3988e1063c142c60dc2df75605f4c46515e776e3aca6df976e14",
+            "upstream_member": "distro-1.9.0.dist-info/LICENSE"
+          }
+        ],
+        "provenance": "upstream wheel",
+        "version": "1.9.0",
+        "wheel": {
+          "filename": "distro-1.9.0-py3-none-any.whl",
+          "sha256": "7bffd925d65168f85027d8da9af6bddab658135b840670a223589bc0c8ef02b2"
+        }
+      },
+      "idna": {
+        "declared_license_files": [
+          "LICENSE.md"
+        ],
+        "input": {
+          "filename": "idna-3.22-py3-none-any.whl",
+          "sha256": "31a31af1332d71003834bba75d6ace36b5c68932a27e803d745d3fb0e78988e4",
+          "url": "https://files.pythonhosted.org/packages/30/a7/caf58945e4b58d65a2e1600a58874c054186ed409c4ea39de423a0862dcb/idna-3.22-py3-none-any.whl"
+        },
+        "license_expression": "BSD-3-Clause",
+        "notices": [
+          {
+            "path": "wheelhouse/idna/LICENSE.md",
+            "sha256": "1a9a4f0e3d479a27240ddd59a9137a66ab4a0f9dfdc8ca6188cc0bfd85187f04",
+            "upstream_member": "idna-3.22.dist-info/licenses/LICENSE.md"
+          }
+        ],
+        "provenance": "upstream wheel",
+        "version": "3.22",
+        "wheel": {
+          "filename": "idna-3.22-py3-none-any.whl",
+          "sha256": "31a31af1332d71003834bba75d6ace36b5c68932a27e803d745d3fb0e78988e4"
+        }
+      },
+      "ifaddr": {
+        "declared_license_files": [
+          "LICENSE.txt"
+        ],
+        "input": {
+          "filename": "ifaddr-0.2.0-py3-none-any.whl",
+          "sha256": "085e0305cfe6f16ab12d72e2024030f5d52674afad6911bb1eee207177b8a748",
+          "url": "https://files.pythonhosted.org/packages/9c/1f/19ebc343cc71a7ffa78f17018535adc5cbdd87afb31d7c34874680148b32/ifaddr-0.2.0-py3-none-any.whl"
+        },
+        "license_classifiers": [
+          "License :: OSI Approved :: MIT License"
+        ],
+        "license_field": "MIT",
+        "notices": [
+          {
+            "path": "wheelhouse/ifaddr/LICENSE.txt",
+            "sha256": "8700856576ae2bc80c63bc970250510d9213fb02fed006d5f22742c9ddde24d7",
+            "upstream_member": "ifaddr-0.2.0.dist-info/LICENSE.txt"
+          }
+        ],
+        "provenance": "upstream wheel",
+        "version": "0.2.0",
+        "wheel": {
+          "filename": "ifaddr-0.2.0-py3-none-any.whl",
+          "sha256": "085e0305cfe6f16ab12d72e2024030f5d52674afad6911bb1eee207177b8a748"
+        }
+      },
+      "importlib-metadata": {
+        "declared_license_files": [
+          "LICENSE"
+        ],
+        "input": {
+          "filename": "importlib_metadata-10.2.0-py3-none-any.whl",
+          "sha256": "c7a4bf1c7479601f6b8e437cfc14f4f77028ba62a8f34ae95cd93d9774dfba51",
+          "url": "https://files.pythonhosted.org/packages/7f/61/0c0fae37eb561d8fddb788cbae0f227051628d70d67498a8a116c1f547d7/importlib_metadata-10.2.0-py3-none-any.whl"
+        },
+        "license_expression": "Apache-2.0",
+        "notices": [
+          {
+            "path": "wheelhouse/importlib-metadata/LICENSE",
+            "sha256": "e2f7bb0557e7a381499f15baa7c1d776d83d6616599179d71d3109b8e39f7b25",
+            "upstream_member": "importlib_metadata-10.2.0.dist-info/licenses/LICENSE"
+          }
+        ],
+        "provenance": "upstream wheel",
+        "version": "10.2.0",
+        "wheel": {
+          "filename": "importlib_metadata-10.2.0-py3-none-any.whl",
+          "sha256": "c7a4bf1c7479601f6b8e437cfc14f4f77028ba62a8f34ae95cd93d9774dfba51"
+        }
+      },
+      "inotify-simple": {
+        "declared_license_files": [
+          "LICENSE"
+        ],
+        "input": {
+          "filename": "inotify_simple-2.0.1-py3-none-any.whl",
+          "sha256": "e5da495f2064889f8e68b67f9358b0d102e03b783c2d42e5b8e132ab859a5d8a",
+          "url": "https://files.pythonhosted.org/packages/e3/86/8be1ac7e90f80b413e81f1e235148e8db771218886a2353392f02da01be3/inotify_simple-2.0.1-py3-none-any.whl"
+        },
+        "license_expression": "BSD-2-Clause",
+        "notices": [
+          {
+            "path": "wheelhouse/inotify-simple/LICENSE",
+            "sha256": "20fd17b8b0e786ae132dad3aa671f3a176cf2efb46eda4459ccf121510bc3811",
+            "upstream_member": "inotify_simple-2.0.1.dist-info/licenses/LICENSE"
+          }
+        ],
+        "provenance": "upstream wheel",
+        "version": "2.0.1",
+        "wheel": {
+          "filename": "inotify_simple-2.0.1-py3-none-any.whl",
+          "sha256": "e5da495f2064889f8e68b67f9358b0d102e03b783c2d42e5b8e132ab859a5d8a"
+        }
+      },
+      "jinja2": {
+        "declared_license_files": [
+          "LICENSE.txt"
+        ],
+        "input": {
+          "filename": "jinja2-3.1.6-py3-none-any.whl",
+          "sha256": "85ece4451f492d0c13c5dd7c13a64681a86afae63a5f347908daf103ce6d2f67",
+          "url": "https://files.pythonhosted.org/packages/62/a1/3d680cbfd5f4b8f15abc1d571870c5fc3e594bb582bc3b64ea099db13e56/jinja2-3.1.6-py3-none-any.whl"
+        },
+        "license_classifiers": [
+          "License :: OSI Approved :: BSD License"
+        ],
+        "notices": [
+          {
+            "path": "wheelhouse/jinja2/LICENSE.txt",
+            "sha256": "3b49dcee4105eb37bac10faf1be260408fe85d252b8e9df2e0979fc1e094437b",
+            "upstream_member": "jinja2-3.1.6.dist-info/licenses/LICENSE.txt"
+          }
+        ],
+        "provenance": "upstream wheel",
+        "version": "3.1.6",
+        "wheel": {
+          "filename": "jinja2-3.1.6-py3-none-any.whl",
+          "sha256": "85ece4451f492d0c13c5dd7c13a64681a86afae63a5f347908daf103ce6d2f67"
+        }
+      },
+      "lazy-importer": {
+        "declared_license_files": [
+          "LICENSE"
+        ],
+        "input": {
+          "filename": "lazy_importer-0.1.0-py3-none-any.whl",
+          "sha256": "bd93fab7bef18e842eea02b839410954d37889140dc64ca4d9680aec6880c739",
+          "url": "https://files.pythonhosted.org/packages/0a/28/7ded071d0975dcc6d5d106ffbf7b3ca420f7caa3b8a235fa604b6e37032a/lazy_importer-0.1.0-py3-none-any.whl"
+        },
+        "license_expression": "Apache-2.0",
+        "notices": [
+          {
+            "path": "wheelhouse/lazy-importer/LICENSE",
+            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+            "upstream_member": "lazy_importer-0.1.0.dist-info/licenses/LICENSE"
+          }
+        ],
+        "provenance": "upstream wheel",
+        "version": "0.1.0",
+        "wheel": {
+          "filename": "lazy_importer-0.1.0-py3-none-any.whl",
+          "sha256": "bd93fab7bef18e842eea02b839410954d37889140dc64ca4d9680aec6880c739"
+        }
+      },
+      "ldap3": {
+        "input": {
+          "filename": "ldap3-2.9.1-py2.py3-none-any.whl",
+          "sha256": "5869596fc4948797020d3f03b7939da938778a0f9e2009f7a072ccf92b8e8d70",
+          "url": "https://files.pythonhosted.org/packages/4e/f6/71d6ec9f18da0b2201287ce9db6afb1a1f637dedb3f0703409558981c723/ldap3-2.9.1-py2.py3-none-any.whl"
+        },
+        "license_classifiers": [
+          "License :: OSI Approved :: GNU Lesser General Public License v3 (LGPLv3)"
+        ],
+        "license_field": "LGPL v3",
+        "notices": [
+          {
+            "path": "wheelhouse/ldap3/COPYING.LESSER.txt",
+            "sha256": "2cf34ac038aee5ac06f933ddd1da9826e0bb9383c13d8e0b088fced0b4a95b5b",
+            "upstream_member": "ldap3-2.9.1.dist-info/COPYING.LESSER.txt"
+          },
+          {
+            "path": "wheelhouse/ldap3/COPYING.txt",
+            "sha256": "996f83a099a509bf1d561787dd68130574fa691a0f20f73c1385a71d6c6942d5",
+            "upstream_member": "ldap3-2.9.1.dist-info/COPYING.txt"
+          },
+          {
+            "path": "wheelhouse/ldap3/LICENSE.txt",
+            "sha256": "5d7e57549f226a6d8f03b5095b7ba8dfb2ffc7e5fa79220fe65a3854c77159b0",
+            "upstream_member": "ldap3-2.9.1.dist-info/LICENSE.txt"
+          }
+        ],
+        "provenance": "upstream wheel",
+        "source": {
+          "filename": "ldap3-2.9.1.tar.gz",
+          "sha256": "f3e7fc4718e3f09dda568b57100095e0ce58633bcabbed8667ce3f8fbaa4229f",
+          "url": "https://files.pythonhosted.org/packages/43/ac/96bd5464e3edbc61595d0d69989f5d9969ae411866427b2500a8e5b812c0/ldap3-2.9.1.tar.gz"
+        },
+        "version": "2.9.1",
+        "wheel": {
+          "filename": "ldap3-2.9.1-py2.py3-none-any.whl",
+          "sha256": "5869596fc4948797020d3f03b7939da938778a0f9e2009f7a072ccf92b8e8d70"
+        }
+      },
+      "libnacl": {
+        "input": {
+          "filename": "libnacl-2.1.0-py3-none-any.whl",
+          "sha256": "a8546b221afe8b72b6a9f298cd92a4c1f90570d7b5baa295acb1913644e230a5",
+          "url": "https://files.pythonhosted.org/packages/ad/ce/85fa0276de7303b44fef63e07c14d618b8630bbe41c7dd7e34db246eab8d/libnacl-2.1.0-py3-none-any.whl"
+        },
+        "license_classifiers": [
+          "License :: OSI Approved :: Apache Software License"
+        ],
+        "license_field": "Apache-2.0",
+        "notices": [
+          {
+            "path": "wheelhouse/libnacl/LICENSE",
+            "sha256": "125d859913f196c5e2c85bdf78050fcc3296855b1cb4e899d2f806bcec36553c",
+            "upstream_member": "libnacl-2.1.0.dist-info/LICENSE"
+          }
+        ],
+        "provenance": "upstream wheel",
+        "version": "2.1.0",
+        "wheel": {
+          "filename": "libnacl-2.1.0-py3-none-any.whl",
+          "sha256": "a8546b221afe8b72b6a9f298cd92a4c1f90570d7b5baa295acb1913644e230a5"
+        }
+      },
+      "markdown": {
+        "declared_license_files": [
+          "LICENSE.md"
+        ],
+        "input": {
+          "filename": "markdown-3.11.5-py3-none-any.whl",
+          "sha256": "4bf779938bcae68e41a4dafe94d1162e15ceb29ef2812d2507642c82bc608151",
+          "url": "https://files.pythonhosted.org/packages/90/c6/a60b9c563fac91489ec9c90b325ae2c375716dc84b84702bfad71c35d85a/markdown-3.11.5-py3-none-any.whl"
+        },
+        "license_expression": "BSD-3-Clause",
+        "notices": [
+          {
+            "path": "wheelhouse/markdown/LICENSE.md",
+            "sha256": "7ba4eb6d10b32b2d11dce13821340351cdbbb30ba8ccc67841db2ffd86e79aca",
+            "upstream_member": "markdown-3.11.5.dist-info/licenses/LICENSE.md"
+          }
+        ],
+        "provenance": "upstream wheel",
+        "version": "3.11.5",
+        "wheel": {
+          "filename": "markdown-3.11.5-py3-none-any.whl",
+          "sha256": "4bf779938bcae68e41a4dafe94d1162e15ceb29ef2812d2507642c82bc608151"
+        }
+      },
+      "markupsafe": {
+        "declared_license_files": [
+          "LICENSE.txt"
+        ],
+        "input": {
+          "filename": "markupsafe-3.0.4.tar.gz",
+          "sha256": "2e9ad7dd851bf45fab9f75cbff4cb493fee9979e8d8c7c9c3ee119022518edd6",
+          "url": "https://files.pythonhosted.org/packages/38/9b/e422a865e1d5d57d0e509b4e0bf1c1a70a7f6382c29a5aa428df994c8bc8/markupsafe-3.0.4.tar.gz"
+        },
+        "license_expression": "BSD-3-Clause",
+        "notices": [
+          {
+            "path": "wheelhouse/markupsafe/LICENSE.txt",
+            "sha256": "489a8e1108509ed98a37bb983e11e0f7e1d31f0bd8f99a79c8448e7ff37d07ea",
+            "upstream_member": "markupsafe-3.0.4.dist-info/licenses/LICENSE.txt"
+          }
+        ],
+        "provenance": "built from upstream source",
+        "version": "3.0.4",
+        "wheel": {
+          "filename": "markupsafe-3.0.4-py3-none-any.whl",
+          "sha256": "d9270709563706f52bc6550c797118d4aee41c10b173fc5549b213c14586c758"
+        }
+      },
+      "oauthlib": {
+        "declared_license_files": [
+          "LICENSE"
+        ],
+        "input": {
+          "filename": "oauthlib-4.0.1-py3-none-any.whl",
+          "sha256": "498a298876e996301950a5b053d12c31628bb7b895db03666430c69ce182eb61",
+          "url": "https://files.pythonhosted.org/packages/df/ef/3b8adde1b32a6f540758bff734d3442c621734c83708e5f02b0ba2f43b84/oauthlib-4.0.1-py3-none-any.whl"
+        },
+        "license_field": "BSD-3-Clause",
+        "notices": [
+          {
+            "path": "wheelhouse/oauthlib/LICENSE",
+            "sha256": "0028aa4763a8a0b09ca4c68d585263474cf9aaa6ec69ffbef3a31a9eccdd3b91",
+            "upstream_member": "oauthlib-4.0.1.dist-info/licenses/LICENSE"
+          }
+        ],
+        "provenance": "upstream wheel",
+        "version": "4.0.1",
+        "wheel": {
+          "filename": "oauthlib-4.0.1-py3-none-any.whl",
+          "sha256": "498a298876e996301950a5b053d12c31628bb7b895db03666430c69ce182eb61"
+        }
+      },
+      "paho-mqtt": {
+        "declared_license_files": [
+          "LICENSE.txt",
+          "edl-v10",
+          "epl-v20"
+        ],
+        "input": {
+          "filename": "paho_mqtt-2.2.0-py3-none-any.whl",
+          "sha256": "3243630f7c2b05f71d1de8c6f59865eb04d3a59ae8c866e92377faed6753db4d",
+          "url": "https://files.pythonhosted.org/packages/bf/af/fea4b0ee14cee6149f18d180430a14be0963b9a4fbc7875421a7de75f831/paho_mqtt-2.2.0-py3-none-any.whl"
+        },
+        "license_expression": "EPL-2.0 OR BSD-3-Clause",
+        "notices": [
+          {
+            "path": "wheelhouse/paho-mqtt/LICENSE.txt",
+            "sha256": "66408b049249c3bdb0ba1ed285f5422ce67e371d40151bebd4d806af454ffe7c",
+            "upstream_member": "paho_mqtt-2.2.0.dist-info/licenses/LICENSE.txt"
+          },
+          {
+            "path": "wheelhouse/paho-mqtt/edl-v10.txt",
+            "sha256": "e8cf7d54ea46c19aba793983889b7f7425e1ebfcaaccec764a7db091646e203c",
+            "upstream_member": "paho_mqtt-2.2.0.dist-info/licenses/edl-v10"
+          },
+          {
+            "path": "wheelhouse/paho-mqtt/epl-v20.txt",
+            "sha256": "8c349f80764d0648e645f41ef23772a70c995a0924b5235f735f4a3d09df127c",
+            "upstream_member": "paho_mqtt-2.2.0.dist-info/licenses/epl-v20"
+          }
+        ],
+        "provenance": "upstream wheel",
+        "version": "2.2.0",
+        "wheel": {
+          "filename": "paho_mqtt-2.2.0-py3-none-any.whl",
+          "sha256": "3243630f7c2b05f71d1de8c6f59865eb04d3a59ae8c866e92377faed6753db4d"
+        }
+      },
+      "pillow": {
+        "changes": {
+          "date": "2026-12-30",
+          "patch": {
+            "path": "changes/pillow-13.0.0-k1c.1.patch.txt",
+            "sha256": "c330c10f463bbbc034d74b03c2047ab0f223efe8edaa80924220e3202bae365a"
+          },
+          "public_advisory": "https://github.com/python-pillow/Pillow/security/advisories/GHSA-rr9w-vmjp-9cg9",
+          "source_files": [
+            {
+              "changed_sha256": "d697d3af7939a965bd9d1d8778b4e5a65d9393cbaa9b74f8146e1f6a3de7d1dc",
+              "source_path": "src/_imagingmath.c",
+              "upstream_sha256": "ec159e5f604c49120db05879aecb50bf18e69a9ec71e1d765fb2315cfe5712a9"
+            },
+            {
+              "changed_sha256": "8b4821df9f4673a238cd5498bcf359c9d2e9ebade0d74e25d34a25209cc53c64",
+              "source_path": "src/PIL/_version.py",
+              "upstream_sha256": "10a1ea208d5c54ec96416511a6a6811a1da3d97ce2bad18c4f2fe9d73e71dbad"
+            }
+          ],
+          "upstream_merged_commit": "https://github.com/python-pillow/Pillow/commit/f1d7ae17507a9131ee5f7599dd045a6ef4d40e08"
+        },
+        "declared_license_files": [
+          "LICENSE"
+        ],
+        "input": {
+          "filename": "pillow-13.0.0.tar.gz",
+          "sha256": "cdcd1ba258178f7356d74170c9a81ba4eab6a5d55748bc402a5a2a6fe6be3510",
+          "url": "https://files.pythonhosted.org/packages/ce/a4/9cc30690a394a8305e8be4c9036aa16d0dfddadd09079860b582f562496d/pillow-13.0.0.tar.gz"
+        },
+        "license_expression": "MIT-CMU",
+        "notices": [
+          {
+            "path": "wheelhouse/pillow/LICENSE",
+            "sha256": "15181e7363dca9aed78b79bebebc7fde7f1814b8bd311ea3b87ae8ccadfc185b",
+            "upstream_member": "pillow-13.0.0+k1c.1.dist-info/licenses/LICENSE"
+          }
+        ],
+        "provenance": "built from upstream source",
+        "version": "13.0.0+k1c.1",
+        "wheel": {
+          "filename": "pillow-13.0.0+k1c.1-cp313-cp313-linux_mips.whl",
+          "sha256": "f1b5ec84f4bbd1a91819dc073642873dcec3a80564be392c3f05035330759c95"
+        }
+      },
+      "preprocess-cancellation": {
+        "input": {
+          "filename": "preprocess_cancellation-0.2.1-py3-none-any.whl",
+          "sha256": "1b7e7f63057d09d3f85bd545c28700afdadc350be3380a1f7e5ff9f4cefea129",
+          "url": "https://files.pythonhosted.org/packages/32/24/498d0e7fffbe3da1b2d1495f5b901a34768cb3d55e74da862635757139be/preprocess_cancellation-0.2.1-py3-none-any.whl"
+        },
+        "license_classifiers": [
+          "License :: OSI Approved :: GNU General Public License v3 (GPLv3)"
+        ],
+        "license_field": "GPL-3.0-only",
+        "notices": [
+          {
+            "path": "wheelhouse/preprocess-cancellation/LICENSE",
+            "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+            "upstream_member": "preprocess_cancellation-0.2.1.dist-info/LICENSE"
+          }
+        ],
+        "provenance": "upstream wheel",
+        "source": {
+          "filename": "preprocess_cancellation-0.2.1.tar.gz",
+          "sha256": "e2f1224e1ba1603bdfdbf6937caaf91082dc849e5122e80a5328aa999433ce79",
+          "url": "https://files.pythonhosted.org/packages/4a/56/7e18b0336c1e6c6622411dd0d3a7634b171e4d156a13b1ceaa048682454a/preprocess_cancellation-0.2.1.tar.gz"
+        },
+        "version": "0.2.1",
+        "wheel": {
+          "filename": "preprocess_cancellation-0.2.1-py3-none-any.whl",
+          "sha256": "1b7e7f63057d09d3f85bd545c28700afdadc350be3380a1f7e5ff9f4cefea129"
+        }
+      },
+      "pyasn1": {
+        "declared_license_files": [
+          "LICENSE.rst"
+        ],
+        "input": {
+          "filename": "pyasn1-0.6.5-py3-none-any.whl",
+          "sha256": "4017b0fce125096b8573b39c989fdb1a4b19cf761e683398184550fea0e66587",
+          "url": "https://files.pythonhosted.org/packages/19/1f/3eefd5c84c35cae44549ce1c7f7e58f7945b34f5a6bce07a135438522073/pyasn1-0.6.5-py3-none-any.whl"
+        },
+        "license_field": "BSD-2-Clause",
+        "notices": [
+          {
+            "path": "wheelhouse/pyasn1/LICENSE.rst",
+            "sha256": "2aad5fc00f705c4a1addb83eed10a6a75d286a3779f0cf8519d87e62bc4735fd",
+            "upstream_member": "pyasn1-0.6.5.dist-info/licenses/LICENSE.rst"
+          }
+        ],
+        "provenance": "upstream wheel",
+        "version": "0.6.5",
+        "wheel": {
+          "filename": "pyasn1-0.6.5-py3-none-any.whl",
+          "sha256": "4017b0fce125096b8573b39c989fdb1a4b19cf761e683398184550fea0e66587"
+        }
+      },
+      "pyserial": {
+        "input": {
+          "filename": "pyserial-3.4-py2.py3-none-any.whl",
+          "sha256": "e0770fadba80c31013896c7e6ef703f72e7834965954a78e71a3049488d4d7d8",
+          "url": "https://files.pythonhosted.org/packages/0d/e4/2a744dd9e3be04a0c0907414e2a01a7c88bb3915cbe3c8cc06e209f59c30/pyserial-3.4-py2.py3-none-any.whl"
+        },
+        "license_classifiers": [
+          "License :: OSI Approved :: BSD License"
+        ],
+        "license_expression": "BSD-3-Clause",
+        "license_field": "BSD",
+        "notices": [
+          {
+            "path": "wheelhouse/pyserial/LICENSE.txt",
+            "sha256": "a89d951d157e2c199fbbe7ecf8d41bc3bc93de166db524aa6b9b610dbccc832d",
+            "upstream_member": "pyserial-3.4/LICENSE.txt"
+          }
+        ],
+        "provenance": "upstream wheel",
+        "source": {
+          "filename": "pyserial-3.4.tar.gz",
+          "sha256": "6e2d401fdee0eab996cf734e67773a0143b932772ca8b42451440cfed942c627",
+          "url": "https://files.pythonhosted.org/packages/cc/74/11b04703ec416717b247d789103277269d567db575d2fd88f25d9767fe3d/pyserial-3.4.tar.gz"
+        },
+        "version": "3.4",
+        "wheel": {
+          "filename": "pyserial-3.4-py2.py3-none-any.whl",
+          "sha256": "e0770fadba80c31013896c7e6ef703f72e7834965954a78e71a3049488d4d7d8"
+        }
+      },
+      "python-periphery": {
+        "declared_license_files": [
+          "LICENSE"
+        ],
+        "input": {
+          "filename": "python_periphery-2.5.0-py2.py3-none-any.whl",
+          "sha256": "937c9e8dbe44cd07374c1da64fc7d651d16a988d864906d79ca117b9016bf575",
+          "url": "https://files.pythonhosted.org/packages/5d/d4/4d5e9d9b66464773f9f8087494055ef15fa29f46189f8ed7ab433d5fa740/python_periphery-2.5.0-py2.py3-none-any.whl"
+        },
+        "license_classifiers": [
+          "License :: OSI Approved :: MIT License"
+        ],
+        "license_field": "MIT",
+        "notices": [
+          {
+            "path": "wheelhouse/python-periphery/LICENSE",
+            "sha256": "baff9efffe2d42c0e58271d177c3456a7e436ec7c5c47a02da91bbc76de83877",
+            "upstream_member": "python_periphery-2.5.0.dist-info/licenses/LICENSE"
+          }
+        ],
+        "provenance": "upstream wheel",
+        "version": "2.5.0",
+        "wheel": {
+          "filename": "python_periphery-2.5.0-py2.py3-none-any.whl",
+          "sha256": "937c9e8dbe44cd07374c1da64fc7d651d16a988d864906d79ca117b9016bf575"
+        }
+      },
+      "pyyaml": {
+        "declared_license_files": [
+          "LICENSE"
+        ],
+        "input": {
+          "filename": "pyyaml-6.0.5.tar.gz",
+          "sha256": "0a4ff1cc504d5eb9d6b29df2b701379809d9a98a6d30c09a0ae135feb9b3b5f4",
+          "url": "https://files.pythonhosted.org/packages/e8/84/61687654a726c5a28b92f74c70745ee9bf769167e0222135399fe183abbe/pyyaml-6.0.5.tar.gz"
+        },
+        "license_classifiers": [
+          "License :: OSI Approved :: MIT License"
+        ],
+        "license_field": "MIT",
+        "notices": [
+          {
+            "path": "wheelhouse/pyyaml/LICENSE",
+            "sha256": "8d3928f9dc4490fd635707cb88eb26bd764102a7282954307d3e5167a577e8a4",
+            "upstream_member": "pyyaml-6.0.5.dist-info/licenses/LICENSE"
+          }
+        ],
+        "provenance": "built from upstream source",
+        "version": "6.0.5",
+        "wheel": {
+          "filename": "pyyaml-6.0.5-py3-none-any.whl",
+          "sha256": "f4303495e1908311715e06d00b2934c52f0918f0a5c4c9a374526541678d70da"
+        }
+      },
+      "requests": {
+        "declared_license_files": [
+          "LICENSE",
+          "NOTICE"
+        ],
+        "input": {
+          "filename": "requests-2.34.2-py3-none-any.whl",
+          "sha256": "2a0d60c172f83ac6ab31e4554906c0f3b3588d37b5cb939b1c061f4907e278e0",
+          "url": "https://files.pythonhosted.org/packages/a0/f4/c67b0b3f1b9245e8d266f0f112c500d50e5b4e83cb6f3b71b6528104182a/requests-2.34.2-py3-none-any.whl"
+        },
+        "license_classifiers": [
+          "License :: OSI Approved :: Apache Software License"
+        ],
+        "license_field": "Apache-2.0",
+        "notices": [
+          {
+            "path": "wheelhouse/requests/LICENSE",
+            "sha256": "09e8a9bcec8067104652c168685ab0931e7868f9c8284b66f5ae6edae5f1130b",
+            "upstream_member": "requests-2.34.2.dist-info/licenses/LICENSE"
+          },
+          {
+            "path": "wheelhouse/requests/NOTICE",
+            "sha256": "f5110972dedad2b4e9d314518daf3b7d72d6e02e499acd802181de6f74571dcc",
+            "upstream_member": "requests-2.34.2.dist-info/licenses/NOTICE"
+          }
+        ],
+        "provenance": "upstream wheel",
+        "version": "2.34.2",
+        "wheel": {
+          "filename": "requests-2.34.2-py3-none-any.whl",
+          "sha256": "2a0d60c172f83ac6ab31e4554906c0f3b3588d37b5cb939b1c061f4907e278e0"
+        }
+      },
+      "requests-oauthlib": {
+        "declared_license_files": [
+          "LICENSE"
+        ],
+        "input": {
+          "filename": "requests_oauthlib-2.0.0-py2.py3-none-any.whl",
+          "sha256": "7dd8a5c40426b779b0868c404bdef9768deccf22749cde15852df527e6269b36",
+          "url": "https://files.pythonhosted.org/packages/3b/5d/63d4ae3b9daea098d5d6f5da83984853c1bbacd5dc826764b249fe119d24/requests_oauthlib-2.0.0-py2.py3-none-any.whl"
+        },
+        "license_classifiers": [
+          "License :: OSI Approved :: BSD License"
+        ],
+        "license_field": "ISC",
+        "notices": [
+          {
+            "path": "wheelhouse/requests-oauthlib/LICENSE",
+            "sha256": "ae01846afad8a8291fe6a08966f3015af9a8ff675d84b981f9793c122f7876e8",
+            "upstream_member": "requests_oauthlib-2.0.0.dist-info/LICENSE"
+          }
+        ],
+        "provenance": "upstream wheel",
+        "version": "2.0.0",
+        "wheel": {
+          "filename": "requests_oauthlib-2.0.0-py2.py3-none-any.whl",
+          "sha256": "7dd8a5c40426b779b0868c404bdef9768deccf22749cde15852df527e6269b36"
+        }
+      },
+      "smart-open": {
+        "declared_license_files": [
+          "LICENSE"
+        ],
+        "input": {
+          "filename": "smart_open-10.1.0-py3-none-any.whl",
+          "sha256": "7a264667e66cf0f81b58c20541b79934018c5eb6044d9cef0a2fee619e6a7eb5",
+          "url": "https://files.pythonhosted.org/packages/2e/c8/d06484eb551dfe191254db1d29649c09d68ed85138e797c0ea0606683eb7/smart_open-10.1.0-py3-none-any.whl"
+        },
+        "license_expression": "MIT",
+        "notices": [
+          {
+            "path": "wheelhouse/smart-open/LICENSE",
+            "sha256": "aedb4d99609243cb7d21e878af73a08cdf0fe32b94d6e09f59b39e8c2279844e",
+            "upstream_member": "smart_open-10.1.0.dist-info/licenses/LICENSE"
+          }
+        ],
+        "provenance": "upstream wheel",
+        "version": "10.1.0",
+        "wheel": {
+          "filename": "smart_open-10.1.0-py3-none-any.whl",
+          "sha256": "7a264667e66cf0f81b58c20541b79934018c5eb6044d9cef0a2fee619e6a7eb5"
+        }
+      },
+      "streaming-form-data": {
+        "declared_license_files": [
+          "LICENSE.txt"
+        ],
+        "input": {
+          "filename": "streaming_form_data-2.1.0.tar.gz",
+          "sha256": "2c5c81fc9c451ea133083bc6da959f87e9b91fba3effe99411f1f90461ea7c5b",
+          "url": "https://files.pythonhosted.org/packages/dc/fd/d49f3b4e6258e865566fd8aa3da9966f47ca5a7d7fd8ca181f8209010605/streaming_form_data-2.1.0.tar.gz"
+        },
+        "license_classifiers": [
+          "License :: OSI Approved :: MIT License"
+        ],
+        "notices": [
+          {
+            "path": "wheelhouse/streaming-form-data/LICENSE.txt",
+            "sha256": "fef31d866823f87ee11f7a2412430841504f8c983f0622bd613ab88e6a7c6981",
+            "upstream_member": "streaming_form_data-2.1.0.dist-info/licenses/LICENSE.txt"
+          }
+        ],
+        "provenance": "built from upstream source",
+        "version": "2.1.0",
+        "wheel": {
+          "filename": "streaming_form_data-2.1.0-cp313-cp313-linux_mips.whl",
+          "sha256": "e423aa77d3287a72282f35105c5f172e5b0c50abd3142dbfcd2ff757151f4cc3"
+        }
+      },
+      "tornado": {
+        "declared_license_files": [
+          "LICENSE"
+        ],
+        "input": {
+          "filename": "tornado-6.6.2.tar.gz",
+          "sha256": "1e33a35c0c4add27f741305ba03a8730db5d15d2198c7bb85101843822bd1595",
+          "url": "https://files.pythonhosted.org/packages/d9/6b/2d39e2981c79955ae24297126a381653932c737d67fb9344759798a1fe50/tornado-6.6.2.tar.gz"
+        },
+        "license_classifiers": [
+          "License :: OSI Approved :: Apache Software License"
+        ],
+        "license_field": "Apache-2.0",
+        "notices": [
+          {
+            "path": "wheelhouse/tornado/LICENSE",
+            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+            "upstream_member": "tornado-6.6.2.dist-info/licenses/LICENSE"
+          }
+        ],
+        "provenance": "built from upstream source",
+        "version": "6.6.2",
+        "wheel": {
+          "filename": "tornado-6.6.2-py3-none-any.whl",
+          "sha256": "025292e5847b2cbf66f3691c1dc421e721311a066e33cac0f6dcc9c0a944b15b"
+        }
+      },
+      "urllib3": {
+        "declared_license_files": [
+          "LICENSE.txt"
+        ],
+        "input": {
+          "filename": "urllib3-2.8.1-py3-none-any.whl",
+          "sha256": "12e17a1ecf5a4b92c85b50e43c624b039033bf0ffadb98f77cd8e53fa57b0435",
+          "url": "https://files.pythonhosted.org/packages/2a/6c/4df62db7d535c9b55abf7dfc92f86f15234eb82f7f45ce9ffc2be9f70743/urllib3-2.8.1-py3-none-any.whl"
+        },
+        "license_expression": "MIT",
+        "notices": [
+          {
+            "path": "wheelhouse/urllib3/LICENSE.txt",
+            "sha256": "130e3a64d5fdd5d096a752694634a7d9df284469de86e5732100268041e3d686",
+            "upstream_member": "urllib3-2.8.1.dist-info/licenses/LICENSE.txt"
+          }
+        ],
+        "provenance": "upstream wheel",
+        "version": "2.8.1",
+        "wheel": {
+          "filename": "urllib3-2.8.1-py3-none-any.whl",
+          "sha256": "12e17a1ecf5a4b92c85b50e43c624b039033bf0ffadb98f77cd8e53fa57b0435"
+        }
+      },
+      "wrapt": {
+        "declared_license_files": [
+          "LICENSE"
+        ],
+        "input": {
+          "filename": "wrapt-2.5.2-py3-none-any.whl",
+          "sha256": "61eb54e9540ea522c2c4752a57549a83d3c67e6704ed708403d28e067aaf90f0",
+          "url": "https://files.pythonhosted.org/packages/77/8b/1ea57b936b70f98e8e7620a352578096d778dbee95b262f73c066d210ffb/wrapt-2.5.2-py3-none-any.whl"
+        },
+        "license_expression": "BSD-2-Clause",
+        "notices": [
+          {
+            "path": "wheelhouse/wrapt/LICENSE",
+            "sha256": "d4f66854a24dda2f2a5282912aedebe6b18186b86284510a433d78fadcd88e5d",
+            "upstream_member": "wrapt-2.5.2.dist-info/licenses/LICENSE"
+          }
+        ],
+        "provenance": "upstream wheel",
+        "version": "2.5.2",
+        "wheel": {
+          "filename": "wrapt-2.5.2-py3-none-any.whl",
+          "sha256": "61eb54e9540ea522c2c4752a57549a83d3c67e6704ed708403d28e067aaf90f0"
+        }
+      },
+      "zeroconf": {
+        "changes": {
+          "date": "2026-12-30",
+          "patch": {
+            "path": "changes/zeroconf-0.151.1-pure-wheel.patch.txt",
+            "sha256": "c8b722cb2f231bf15638496e415eae96c4a5615fd7160da0bf789f5bc43ac413"
+          },
+          "source_files": [
+            {
+              "changed_sha256": "f7db63ab8b9c161c590fdc1604a4c987cd522b91da9b3070f8744947b1e5bc46",
+              "source_path": "pyproject.toml",
+              "upstream_sha256": "fe549670afa4100fbfd15ed4bbc59e9ed3ceb1ee70bc105c65e04c0b2217618f"
+            }
+          ]
+        },
+        "declared_license_files": [
+          "COPYING"
+        ],
+        "input": {
+          "filename": "zeroconf-0.151.1.tar.gz",
+          "sha256": "2594832108af9a74eeebe87af96666ae24a006cb7eb8ba80073144dca8291610",
+          "url": "https://files.pythonhosted.org/packages/48/5a/097d33c95850cd9880aaf9dec51c1854f24e03542af47b82afe0e6cf281d/zeroconf-0.151.1.tar.gz"
+        },
+        "license_expression": "LGPL-2.1-or-later",
+        "notices": [
+          {
+            "path": "wheelhouse/zeroconf/COPYING",
+            "sha256": "4d1d974999ae8655ee47afb47ac3b327cd1baeea3509aecb35341ba1a1a53c94",
+            "upstream_member": "zeroconf-0.151.1.dist-info/licenses/COPYING"
+          }
+        ],
+        "provenance": "built from upstream source",
+        "version": "0.151.1",
+        "wheel": {
+          "filename": "zeroconf-0.151.1-py3-none-any.whl",
+          "sha256": "aae1a3ab0011b0dbcdb734cfad08c30e2ba7e065dba689bfaa1e80b89ac4a517"
+        }
+      },
+      "zipp": {
+        "declared_license_files": [
+          "LICENSE"
+        ],
+        "input": {
+          "filename": "zipp-4.1.2-py3-none-any.whl",
+          "sha256": "b30cb6cd253122169c47de245ca24a86bac2a5d3802ba15bf7ba6414eb9e144d",
+          "url": "https://files.pythonhosted.org/packages/b8/44/7bd2007260da11cccca29ba2d4c345f1287aa663db38ee7cefeabf6386a5/zipp-4.1.2-py3-none-any.whl"
+        },
+        "license_expression": "MIT",
+        "notices": [
+          {
+            "path": "wheelhouse/zipp/LICENSE",
+            "sha256": "9755a18519666e5f0f4cae3daad3d7012bcae48a600b31237d75e9fe134e6683",
+            "upstream_member": "zipp-4.1.2.dist-info/licenses/LICENSE"
+          }
+        ],
+        "provenance": "upstream wheel",
+        "version": "4.1.2",
+        "wheel": {
+          "filename": "zipp-4.1.2-py3-none-any.whl",
+          "sha256": "b30cb6cd253122169c47de245ca24a86bac2a5d3802ba15bf7ba6414eb9e144d"
+        }
+      }
+    }
+  }
+}
