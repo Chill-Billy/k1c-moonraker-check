@@ -42,6 +42,20 @@ class UnifiedSetupTests(unittest.TestCase):
         self.setup = Setup(self.installer, self.provision, root / "bundle")
         self.m = self.setup.maintenance
 
+    def test_check_reports_unsupported_device_before_inspecting_its_checkout(self):
+        self.installer.installed_firmware.side_effect = FixtureInstallError("Unsupported firmware.")
+        with self.assertRaisesRegex(FixtureInstallError, "Unsupported firmware"):
+            self.setup.check()
+        self.installer.git.assert_not_called()
+        self.provision.assert_not_called()
+
+    def test_missing_checkout_keeps_the_original_stock_preflight_error(self):
+        self.installer.stock_preflight.side_effect = FixtureInstallError("Unsupported stock environment.")
+        self.installer.git.side_effect = FixtureInstallError("No checkout.")
+        with self.assertRaisesRegex(FixtureInstallError, "Unsupported stock environment"):
+            self.setup.check()
+        self.provision.assert_not_called()
+
     def state(self, kind, current=V39, pin=V39, tool=True, **details):
         return DeviceState(kind, current, pin, tool, BASE, RECOVERY, **details)
 

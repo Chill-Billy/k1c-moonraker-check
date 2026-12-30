@@ -164,8 +164,12 @@ class Setup:
         try:
             details, config, _, _ = i.stock_preflight()
         except i.InstallError as error:
-            if i.git("rev-parse", "HEAD").decode("ascii").strip() != i.OLD:
-                raise
+            try:
+                source = i.git("rev-parse", "HEAD").decode("ascii").strip()
+            except i.InstallError:
+                raise error from None
+            if source != i.OLD:
+                raise error
             try:
                 i.git("cat-file", "-e", i.TARGET + "^{commit}")
             except i.InstallError:
@@ -233,6 +237,7 @@ class Setup:
 
     def check(self):
         """Inspect the installed base and the local offline assets, without a remote lookup."""
+        self.installer.installed_firmware()
         state = self._snapshot()
         if state.kind in ("stock", "target_fetch_required"):
             assets = self.verify_bundle()
