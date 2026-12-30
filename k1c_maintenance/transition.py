@@ -47,17 +47,21 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def load_installer():
-    require(LEGACY_TOOLS.resolve() == LEGACY_TOOLS, "Unexpected installer tools path.")
-    for name in ("install.py", "k1c_install_bundle.py"):
-        path = LEGACY_TOOLS / name
+def load_installer(tools=None):
+    directory = LEGACY_TOOLS if tools is None else tools
+    require(directory.resolve() == directory, "Unexpected installer tools path.")
+    names = ("install.py", "k1c_install_bundle.py") if tools is None else LEGACY_HASHES
+    for name in names:
+        path = directory / name
         require(path.is_file() and not path.is_symlink() and digest(path.read_bytes()) == LEGACY_HASHES[name],
-                "The installed v0.1.0 recovery program could not be verified.")
-    sys.path.insert(0, str(LEGACY_TOOLS))
-    spec = importlib.util.spec_from_file_location("k1c_installer_v010", LEGACY_TOOLS / "install.py")
-    installer = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(installer)
-    sys.path.pop(0)
+                "The verified base installer files are unavailable.")
+    sys.path.insert(0, str(directory))
+    try:
+        spec = importlib.util.spec_from_file_location("k1c_installer_v010", directory / "install.py")
+        installer = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(installer)
+    finally:
+        sys.path.pop(0)
     return installer
 
 
@@ -319,7 +323,7 @@ class Maintenance:
         require(pin == expected == source,
                 "The running version and configuration differ from the recorded profile.")
 
-    def prepare(self, target, tool_entry):
+    def prepare(self, target, tool_entry, *, announce=True):
         i = self.installer
         base, recovery = self._base()
         previous = self._record()
@@ -334,7 +338,8 @@ class Maintenance:
             i.idle()
         decision, profile, reasons = self._evaluate(source, target, fetch=True, official_tip=official_tip)
         if decision == "already_current":
-            print("The requested Moonraker commit is already running.")
+            if announce:
+                print("The requested Moonraker commit is already running.")
             return False
         details = f" ({', '.join(reasons)})" if reasons else ""
         require(decision == "supported",
@@ -363,7 +368,8 @@ class Maintenance:
             self._loaded(target, tool_entry)
             require(i.history() == history, "The job history changed during configuration reload.")
             self._save(record, "prepared")
-        print("Prepared exact target " + target + ". Use the single Moonraker update and then run verify.")
+        if announce:
+            print("Prepared exact target " + target + ". Use the single Moonraker update and then run verify.")
         return True
 
     def configure_tool(self, enabled):
