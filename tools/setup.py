@@ -17,7 +17,7 @@ LEGACY_FILES = (
 INSTALLED_FILES = LEGACY_FILES + (
     "tools/restart_moonraker_v021.py",
     "tools/automatic_offer_service.py",
-    "tools/k1c-moonraker-automatic.init",
+    "tools/k1c-moonraker-automatic.sh",
     "tools/setup.py",
     "tools/maintenance.py",
     "k1c_maintenance/automatic.py",

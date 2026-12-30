@@ -8,7 +8,7 @@ import stat
 
 VERSION_DIRECTORY = "v0.2.1"
 INIT = Path("/etc/init.d/S57k1c_moonraker_offer")
-INIT_FILE = "k1c-moonraker-automatic.init"
+INIT_FILE = "k1c-moonraker-automatic.sh"
 WORKER_FILE = "restart_moonraker_v021.py"
 INIT_SHA = "5696696529a6414226b591952ac97de913a52d83a280a83b94d3d7e6c3c81ce5"
 WORKER_SHA = "ada6097d9346e4bc660e6ca0d9d7de2baadece9267bdb9d871ff7f9ba736422e"
