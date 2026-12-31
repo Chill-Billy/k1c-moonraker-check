@@ -21,6 +21,10 @@ import time
 from urllib.error import URLError
 from urllib.request import ProxyHandler, build_opener
 
+if __name__ == "__main__":
+    # Isolated Python omits the script directory. Load the packaged sibling explicitly.
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+
 from k1c_install_bundle import (
     InstallError, RUNTIME_NAME, require, sha, stage_runtime, stage_wheels, verify_bundle,
 )
@@ -46,8 +50,16 @@ DIRECT_SOURCES = {
         "b12a6639e78d93915944b3b00a91936e501f7983c34ce7ec347a36167a0c2082",
         SYSTEM_REQUIREMENTS_SHA,
     ),
+    "bac55c65f84315ff5a3ba2e02a8fb9aff461ec4b": (
+        "45204142d7bb188b3f33432c93e1cfa619355a51341f92a9f8fe2f2b0dca63c2",
+        SYSTEM_REQUIREMENTS_SHA,
+    ),
     "ccbfd6498941cb4d8b49d192c8dd34feacfbe84a": (
         "c5f0a6ba244f1bb55dcd0bc7f8c8c38186502f43f3cb0d12faaa7b7d642900a0",
+        "6145a4b853cebaf94aba2adbd2e4e121379955a04250d115d925d84c0ba41b42",
+    ),
+    "06cdffa169109f5ca1309903ad0ee7c2f7f62111": (
+        "b12a6639e78d93915944b3b00a91936e501f7983c34ce7ec347a36167a0c2082",
         "6145a4b853cebaf94aba2adbd2e4e121379955a04250d115d925d84c0ba41b42",
     ),
 }

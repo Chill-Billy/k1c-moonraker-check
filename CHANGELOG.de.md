@@ -4,9 +4,11 @@
 
 ## v0.2.2 (unveröffentlicht)
 
-- Direktwechsel auf den exakten v41-Commit für die vier geprüften Original-Commits v31, v0.11.0-0, v0.9.3-77 und v0.9.3-130 ergänzt. Alle vier nutzen dieselbe Offline-Laufzeit und dieselben Pakete, behalten die Originalumgebung für den Rückbau und prüfen Druckverlauf und Summen.
-- Die installierte Basis im Wiederherstellungsjournal festhalten, damit direkte v41-Installationen und bestehende verwaltete v39-Installationen ihren jeweiligen Rückweg behalten.
-- Frühere Wiederherstellungswerkzeuge erhalten und den neuen Installer samt Prüfdienst in einem eigenen Versionsverzeichnis ablegen. Lokale Installer- und SQLite-Tests bestanden. Gerätetests für die zusätzlichen Pfade stehen aus.
+- Den exakten Guilouz-Originalstand v41 mit der verwalteten Laufzeit übernehmen. Beim Setup und beim Rückbau bleibt der Commit bei v41.
+- Direktwechsel auf den exakten v41-Commit für sechs geprüfte Original-Commits ergänzt, nämlich v31, v0.11.0-0, v0.9.3-77, v0.9.3-87, v0.9.3-130 und v0.9.3-140. Übernahme und Direktwechsel nutzen dieselbe Offline-Laufzeit und dieselben Pakete, behalten die Originalumgebung für den Rückbau und prüfen Druckverlauf und Summen.
+- `tools/setup.py diagnose` für lesende lokale Prüfungen bei unerreichbarem Moonraker oder unlesbarem Wiederherstellungsjournal ergänzt. Der Bericht enthält feste Statuswerte und, falls ermittelbar, den lokalen Commit-Hash.
+- Die installierte Basis im Wiederherstellungsjournal festhalten, damit Übernahmen auf v41, Direktwechsel und bestehende verwaltete v39-Installationen ihren jeweiligen Rückweg behalten. Frühere Wiederherstellungswerkzeuge erhalten und den neuen Installer samt Prüfdienst in einem eigenen Versionsverzeichnis ablegen.
+- Die 140 Tests für Installer und Wartungswerkzeuge bestanden in WSL. Gerätetests für die neuen Wege stehen aus.
 
 ## v0.2.1 (30.12.2026)
 

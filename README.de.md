@@ -2,7 +2,7 @@
 
 [English](README.md) · [Assistierte Einrichtung und Wartung](ASSISTED-SETUP.md) · [Änderungsverlauf](CHANGELOG.de.md)
 
-Das v0.2.2-Paket ist ein lokaler Testkandidat. Für die vier Direktwechsel auf v41 stehen die Gerätetests am K1C vor der Veröffentlichung aus.
+Das v0.2.2-Paket ist ein lokaler Testkandidat. Für die neue Übernahme von v41 und die Direktwechsel auf v41 stehen die Gerätetests am K1C vor der Veröffentlichung aus.
 
 Das Installations-ZIP enthält die Python-3.13-Laufzeit, lokale Wheels und Wartungswerkzeuge. Das Setup erkennt den Ausgangszustand des Druckers. Ein vorbereitetes Update installierst du über die Zeile **Moonraker** in Mainsail oder Fluidd.
 
@@ -20,7 +20,7 @@ Gleiche für die Erstinstallation die K1C-Firmware und den exakten Moonraker-Com
 
 1. `k1c-moonraker-installer-v0.2.2.zip` und `SHA256SUMS.txt` aus demselben freigegebenen Paket verwenden. Auf dem PC die SHA-256-Prüfsumme des ZIPs mit der Prüfsummendatei abgleichen und das ZIP entpacken. Die inneren Archive unter `bundle/` in der gelieferten Form behalten. Wer das Offline-Paket zusätzlich am PC prüfen möchte, führt aus dem entpackten Ordner `python -I -B tools/setup.py verify-bundle` aus.
 2. Den vollständigen entpackten Ordner über den vorhandenen SFTP-Zugang in ein neues Verzeichnis auf der Datenpartition des Druckers übertragen, zum Beispiel `/usr/data/k1c-moonraker-setup-v0.2.2`. In der Root-SSH-Sitzung in das Verzeichnis mit `tools/` und `bundle/` wechseln. Klipper muss bereit und der Drucker im Leerlauf sein. Aktive oder pausierte Drucke beenden und prüfen, dass beide Heizsollwerte null sind, die Druckwarteschlange leer ist und laufende Updates abgeschlossen sind.
-3. Das erkannte Profil und den Plan prüfen. Den aktuellen Stand und ein gegebenenfalls angezeigtes Ziel vor der Installation abgleichen. Das Setup hält bei einer nicht unterstützten Installation oder einer unerwarteten Änderung an.
+3. Das erkannte Profil und den Plan prüfen. Den aktuellen Stand und ein gegebenenfalls angezeigtes Ziel vor der Installation abgleichen. Das Setup hält bei einer nicht unterstützten Installation oder einer unerwarteten Änderung an. Wenn Moonraker nicht erreichbar ist, zuerst die [lesende Diagnose](#diagnose-ohne-moonraker) ausführen.
 
    ```sh
    /usr/bin/python3.8 -I -B tools/setup.py check
@@ -34,7 +34,7 @@ Gleiche für die Erstinstallation die K1C-Firmware und den exakten Moonraker-Com
 
    Um die automatische Vorbereitung bereits bei der Installation einzuschalten, `install` um `--enable-auto` ergänzen. Zuerst den Abschnitt zur [automatischen Vorbereitung](#automatische-vorbereitung) lesen.
 
-Bei einer Erstinstallation müssen nach dem Upload rund 264 MiB auf der Datenpartition frei sein. Darin enthalten sind der vorübergehende Platz zur Vorbereitung und eine freie Reserve. Der Direktwechsel reserviert zusätzlich die Größe der SQLite-Datenbank für deren Sicherung. Das Setup verwendet standardmäßig `bundle/` im Paketordner. Die Option `--bundle` kann ein anderes Verzeichnis mit denselben geprüften Dateien auswählen. Das Setup hält die geprüften Werkzeuge für die Wartung unter `/usr/data/k1c-moonraker-tool` bereit. Das ZIP und die Wiederherstellungsdateien aufbewahren.
+Bei einer Erstinstallation müssen nach dem Upload rund 264 MiB auf der Datenpartition frei sein. Darin enthalten sind der vorübergehende Platz zur Vorbereitung und eine freie Reserve. Die Übernahme und der Direktwechsel auf die verwaltete v41-Laufzeit reservieren zusätzlich die Größe der SQLite-Datenbank für deren Sicherung. Das Setup verwendet standardmäßig `bundle/` im Paketordner. Die Option `--bundle` kann ein anderes Verzeichnis mit denselben geprüften Dateien auswählen. Das Setup hält die geprüften Werkzeuge für die Wartung unter `/usr/data/k1c-moonraker-tool` bereit. Das ZIP und die Wiederherstellungsdateien aufbewahren.
 
 ## Unterstützte Ausgangsstände
 
@@ -43,21 +43,41 @@ Der Installer prüft auf Creality K1C mit Firmware `1.3.3.46`. Eine Originalinst
 | Stand vor dem Setup | Aktion des Setups |
 | --- | --- |
 | Original v0.9.3-77, `ccbfd6498941cb4d8b49d192c8dd34feacfbe84a` | Wechselt nach Prüfung des SQLite-Layouts mit der gemeinsamen Laufzeit direkt auf den festgelegten v41-Commit. |
+| Original v0.9.3-87, `06cdffa169109f5ca1309903ad0ee7c2f7f62111` | Wechselt nach Prüfung des SQLite-Layouts mit der gemeinsamen Laufzeit direkt auf den festgelegten v41-Commit. |
 | Original v0.9.3-130, `5b92e52e296d99ce43d1612ae83fb588ae47fc27` | Wechselt nach Prüfung des SQLite-Layouts mit der gemeinsamen Laufzeit direkt auf den festgelegten v41-Commit. |
+| Original v0.9.3-140, `bac55c65f84315ff5a3ba2e02a8fb9aff461ec4b` | Wechselt nach Prüfung des SQLite-Layouts mit der gemeinsamen Laufzeit direkt auf den festgelegten v41-Commit. |
 | Original v0.11.0-0, `985c1d0bbeb90bc057d34a232c9dc3b05e0c6c8d` | Wechselt nach Prüfung des SQLite-Layouts mit der gemeinsamen Laufzeit direkt auf den festgelegten v41-Commit. |
 | Original v31, `e0942594efb1c141ba2ff004257f5833aae21e28` | Wechselt nach Prüfung des SQLite-Layouts mit der gemeinsamen Laufzeit direkt auf den festgelegten v41-Commit. |
 | Original v35, `43264ce144209740d7e6c6968f52f42cfacd74e6` | Installiert die verwaltete Laufzeit und führt das exakte Einzelupdate auf das Basisziel v39 aus. |
 | Original v39, `44c800f5b01becb9d98e45ce5defc83baa16139f` | Installiert die verwaltete Laufzeit auf v39. |
+| Original v41, `c390c46f04149ca5960b5bc40f4576573e1b0e66` | Prüft das SQLite-Layout und startet die verwaltete Laufzeit auf demselben v41-Commit. |
 | Verwaltetes v31 oder v35 mit ursprünglichem v39-Pin und passendem Wiederherstellungseintrag | Schließt das erste Update ab, sofern kein früherer Aufruf aussteht. |
 | Unterstütztes aktives verwaltetes v39 (Commit oben) oder v41 (`c390c46f04149ca5960b5bc40f4576573e1b0e66`) | Verwendet die geprüfte verwaltete Laufzeit und ihren Wiederherstellungsstand weiter. |
 
-Die vier Direktwechsel verwenden die Laufzeit und Wheels aus demselben ZIP. `install` wechselt auf den oben genannten exakten v41-Commit und startet die verwaltete Laufzeit. Nach dem Setup `check` erneut ausführen und `current` mit diesem Commit abgleichen. Der ursprüngliche Checkout-Stand und die Python-Umgebung bleiben für die Wiederherstellung verfügbar. Voraussetzung sind die geprüften SQLite-Tabellen für Druckverlauf und Summen. Eine reine LMDB-Datenbank, ein abweichendes Schema oder ein Fork braucht eine eigene Migrationsprüfung.
+Die sechs Direktwechsel und die Übernahme von v41 verwenden die Laufzeit und Wheels aus demselben ZIP. `strategy: direct_to_v41` wechselt von einem geprüften älteren Commit auf den exakten v41-Commit. `strategy: adopt_v41` behält den ursprünglichen v41-Commit bei und startet ihn mit der verwalteten Laufzeit. Nach beiden Wegen `check` erneut ausführen und `current` mit dem exakten v41-Commit abgleichen. Der ursprüngliche Checkout-Stand und die Python-Umgebung bleiben für die Wiederherstellung verfügbar. Voraussetzung sind die geprüften SQLite-Tabellen für Druckverlauf und Summen. Eine reine LMDB-Datenbank, ein abweichendes Schema oder ein Fork braucht eine eigene Migrationsprüfung.
 
-Fehlt bei einer passenden Originalinstallation der exakte Ziel-Commit lokal, prüft `check` die Offline-Dateien und meldet `target_fetch_required` mit dem Ziel des erkannten Ausgangsstands. Bei `install` ruft das Setup genau diesen Commit per HTTPS aus dem offiziellen Moonraker-Repository ab und prüft das vollständige Profil. `strategy: direct_to_v41` bezeichnet die vier Direktwechsel.
+Fehlt bei einer passenden Originalinstallation der exakte Ziel-Commit lokal, prüft `check` die Offline-Dateien und meldet `target_fetch_required` mit dem Ziel des erkannten Ausgangsstands. Bei `install` ruft das Setup genau diesen Commit per HTTPS aus dem offiziellen Moonraker-Repository ab und prüft das vollständige Profil.
 
 Das Setup registriert die separate Werkzeugzeile `k1c_moonraker_check`. Für die Registrierung und Quellcode-Updates muss der Drucker die offiziellen öffentlichen Repositories erreichen können. Meldet das Setup `status: prepared` und `gui_ready: true`, das exakte `target` in Mainsail unter **Maschine → Update-Manager** oder im Update-Manager von Fluidd prüfen. Nur die Zeile **Moonraker** aktualisieren und nach der Wiederverbindung `verify` ausführen. Meldet das Setup, dass es auf ein Profil wartet, bleibt der aktuelle Moonraker-Pin aktiv.
 
 Die Zeile `k1c_moonraker_check` folgt stabilen Werkzeug-Releases in ihrem eigenen Checkout. Dort können neue stabile Tags und Releases erscheinen. Ungetaggte Entwicklungscommits liegen außerhalb dieses Kanals. Die Werkzeugzeile aktualisiert diesen getrennten Checkout. Die Zeile **Moonraker** installiert ein vorbereitetes Moonraker-Ziel. Andere eingerichtete Anwendungen folgen ihren eigenen Update-Einstellungen.
+
+## Diagnose ohne Moonraker
+
+Wenn Moonraker gestoppt oder seine API nicht erreichbar ist, diesen Befehl aus dem entpackten Installer in der autorisierten Root-SSH-Sitzung ausführen. Er funktioniert auch bei einem unlesbaren Wiederherstellungsjournal und führt lokale, rein lesende Prüfungen aus. Der Bericht nennt einen möglichen nächsten Prüfschritt.
+
+```sh
+/usr/bin/python3.8 -I -B tools/setup.py diagnose
+```
+
+Der JSON-Bericht enthält feste Statuswerte für Dienstprozess, Startskript, Python-Umgebung, Datenbank und Wiederherstellung. `commit` ist der vollständige lokale Moonraker-Commit oder `null`. `reviewed_commit` zeigt an, ob er mit einem exakten Ausgangscommit des Installers übereinstimmt. `firmware` meldet die unterstützte Version `1.3.3.46` oder einen Statuswert. `database` erkennt die SQLite-Kennung oder eine nicht leere LMDB-Datei am erwarteten Ort. `mixed` steht für beides. Die reguläre Setup-Prüfung ermittelt vor der Installation die Dienstbereitschaft und kontrolliert das vollständige Profil.
+
+| `next_step` | Aktion |
+| --- | --- |
+| `review_recovery` | Wiederherstellungsdateien aufbewahren und den protokollierten Stand vor einer neuen Installation klären. |
+| `review_stopped_service` | Prüfen, warum Moonraker gestoppt ist oder der Prozess nicht eindeutig erkannt wurde. |
+| `run_setup_check` | Bei bereitstehendem Moonraker und Klipper die reguläre Prüfung mit `check` ausführen. |
+| `review_setup` | Die lokale Installation mit dem unterstützten Profil abgleichen und Abweichungen klären. |
 
 ## Spätere Moonraker-Updates prüfen und ausführen
 
@@ -122,7 +142,7 @@ Den Rückweg wählen, der zum gespeicherten Zustand passt. Ist der Checkout nich
 /usr/bin/python3.8 -I -B /usr/data/k1c-moonraker-tool-source/tools/maintenance.py rollback-managed
 ```
 
-`restore-stock` kehrt zur ursprünglichen Python-Umgebung, Konfiguration und zum ursprünglichen Startskript zurück. Ein interaktives Terminal und zwei unterschiedliche Bestätigungen sind erforderlich. Zuerst `ja` oder `yes` eingeben, danach `RESTORE STOCK`.
+`restore-stock` stellt den ursprünglichen Moonraker-Commit, die Python-Umgebung, die Konfiguration und das Startskript wieder her. Bei einer übernommenen Originalinstallation auf v41 bleibt der Commit bei v41. Ein interaktives Terminal und zwei unterschiedliche Bestätigungen sind erforderlich. Zuerst `ja` oder `yes` eingeben, danach `RESTORE STOCK`.
 
 ```sh
 /usr/bin/python3.8 -I -B /usr/data/k1c-moonraker-tool-source/tools/maintenance.py restore-stock
@@ -130,13 +150,13 @@ Den Rückweg wählen, der zum gespeicherten Zustand passt. Ist der Checkout nich
 
 Beide Rückwege erhalten den aktuellen Druckverlauf. Wird das Setup unterbrochen, erneut verbinden und `tools/setup.py check` aus dem entpackten Installer-Ordner ausführen. Bei `initial_pending` oder `transition_pending` die Ausgabe und Wiederherstellungsdateien behalten und vor einer weiteren Installation oder Aktualisierung den gemeldeten Wiederherstellungsschritt klären.
 
-Bleibt Moonraker nach einem unterbrochenen Direktwechsel gestoppt, den Basisinstaller der installierten Version mit `status` prüfen und den protokollierten Rückbau mit `rollback` auslösen. Bei v0.2.2 liegt er unter `/usr/data/k1c-moonraker-tool/v0.2.2/tools/install.py`. Hat die Aktivierung eine Änderung im Druckverlauf erkannt, die aktuelle Datenbank und ihre Sicherung vor weiteren Wiederherstellungsschritten aufbewahren.
+Bleibt Moonraker nach einer unterbrochenen Übernahme oder einem Direktwechsel auf v41 gestoppt, zuerst die [lesende Diagnose](#diagnose-ohne-moonraker) und danach `status` mit dem installierten Basisinstaller ausführen. Der protokollierte Rückbau mit `rollback` setzt einen ruhenden Drucker und bestandene Wiederherstellungsprüfungen voraus. Bei v0.2.2 liegt der Basisinstaller unter `/usr/data/k1c-moonraker-tool/v0.2.2/tools/install.py` und wird mit `/usr/bin/python3.8 -I -B` gestartet. Hat die Aktivierung eine Änderung im Druckverlauf erkannt, die aktuelle Datenbank und ihre Sicherung vor weiteren Wiederherstellungsschritten aufbewahren.
 
 ## Validierung und Lizenz
 
 An meinem K1C habe ich die Basisinstallation auf originalem v39, einen früheren Pilotwechsel von v35 auf v39 und den verwalteten Wechsel v39 → v41 → v39 getestet. Beim Mainsail-Test mit v0.2.0 schlug der Moonraker-Neustart fehl. Mit v0.2.1 bestanden der automatische Neustart nach dem Mainsail-Update und ein separater Neustart des Druckers. Die Gerätetests prüften Klipper, Paketkonsistenz und Druckverlauf.
 
-Im Windows-Subsystem für Linux (WSL) bestanden alle 125 Tests für Installer und Wartungswerkzeuge. Für die vier älteren Ausgangscommits umfassten die Tests den Direktwechsel auf v41, den Rückbau und den SQLite-Druckverlauf. Separate WSL-Läufe mit echtem Moonraker und simulierten Druckereignissen bestätigten, dass Druckverlauf und Summen bei jedem Rundlauf erhalten blieben. Um ein Downgrade zu vermeiden, blieb mein K1C für diese Prüfungen auf seinem bisherigen Stand. Die Gerätetests für diese vier Direktwechsel stehen aus.
+Im Windows-Subsystem für Linux (WSL) bestanden alle 140 Tests für Installer und Wartungswerkzeuge. Sie decken die Übernahme von v41, die sechs Direktwechsel, den Rückbau, den SQLite-Druckverlauf und die lesende Diagnose ab. Separate WSL-Läufe mit echtem Moonraker und simulierten Druckereignissen bestätigten, dass Druckverlauf und Summen beim Rundlauf erhalten blieben. Um ein Downgrade zu vermeiden, blieb mein K1C für diese Prüfungen auf seinem bisherigen Stand. Die Gerätetests für die neuen Wege stehen aus.
 
 Vor künftigen Werkzeug-Releases teste ich den aktuellen verwalteten Update-Ablauf weiterhin an meinem eigenen K1C und dokumentiere den Umfang der Gerätetests. Ich bemühe mich, relevante Änderungen an Moonraker zu prüfen und nötige Werkzeug-Updates so bald wie möglich bereitzustellen.
 

@@ -13,7 +13,7 @@ from k1c_maintenance.diagnose import diagnose
 
 
 V41 = "c390c46f04149ca5960b5bc40f4576573e1b0e66"
-PRIVATE = b"/private/workspace token=example-private-token address=192.0.2.41 serial=example-private-serial"
+PRIVATE = b"/private/workspace example-private-token address=192.0.2.41 serial=example-private-serial"
 OLD_BLOCK = b"  restart|reload)\n        restart\n        ;;\n"
 HOOK_BLOCK = b"  restart|reload)\n        managed_restart\n        ;;\n"
 LAUNCHER = b'#!/bin/sh\ncase "$1" in\n' + OLD_BLOCK + b"esac\n"

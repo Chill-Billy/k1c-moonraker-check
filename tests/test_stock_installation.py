@@ -22,7 +22,9 @@ V35 = "43264ce144209740d7e6c6968f52f42cfacd74e6"
 V41 = "c390c46f04149ca5960b5bc40f4576573e1b0e66"
 V0 = "985c1d0bbeb90bc057d34a232c9dc3b05e0c6c8d"
 V093_77 = "ccbfd6498941cb4d8b49d192c8dd34feacfbe84a"
+V093_87 = "06cdffa169109f5ca1309903ad0ee7c2f7f62111"
 V093_130 = "5b92e52e296d99ce43d1612ae83fb588ae47fc27"
+V093_140 = "bac55c65f84315ff5a3ba2e02a8fb9aff461ec4b"
 BRANCH = "refs/heads/master"
 CONFIG = b"[server]\nport: 7125\n"
 LAUNCHER = b"#!/bin/sh\ncase \"$1\" in\n" + install.OLD_BLOCK + b"esac\n"
@@ -328,8 +330,14 @@ class StockInstallationTests(unittest.TestCase):
     def test_v0_9_3_77_moves_directly_to_v41_and_restores_stock(self):
         self.exercise_direct_migration(V093_77)
 
+    def test_v0_9_3_87_moves_directly_to_v41_and_restores_stock(self):
+        self.exercise_direct_migration(V093_87)
+
     def test_v0_9_3_130_moves_directly_to_v41_and_restores_stock(self):
         self.exercise_direct_migration(V093_130)
+
+    def test_v0_9_3_140_moves_directly_to_v41_and_restores_stock(self):
+        self.exercise_direct_migration(V093_140)
 
     def test_original_v41_installs_and_restores_without_switching_git_commits(self):
         self.source = self.head = self.target = V41

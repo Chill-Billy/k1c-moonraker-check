@@ -2,7 +2,7 @@
 
 [Deutsch](README.de.md) · [Assisted setup and maintenance](ASSISTED-SETUP.md) · [Changelog](CHANGELOG.md)
 
-The v0.2.2 package is a local candidate. The four direct migrations to v41 still require K1C acceptance tests before release.
+The v0.2.2 package is a local candidate. The new v41 adoption and direct migration paths still require K1C acceptance tests before release.
 
 The installer provides the Python 3.13 runtime, offline wheels and maintenance tools in one ZIP. Setup detects the printer's starting state. You install a prepared update using the **Moonraker** row in Mainsail or Fluidd.
 
@@ -20,7 +20,7 @@ For a first installation, compare your K1C firmware and exact Moonraker commit w
 
 1. Use `k1c-moonraker-installer-v0.2.2.zip` and `SHA256SUMS.txt` from the same approved package. On your computer, compare the ZIP's SHA-256 with the checksum file and extract the ZIP. Keep the inner archives in `bundle/` as supplied. If you also want to verify the contents of the offline bundle on the computer, run `python -I -B tools/setup.py verify-bundle` from the extracted folder.
 2. Use your existing SFTP access to transfer the whole extracted folder to a new directory on the printer's data partition, for example `/usr/data/k1c-moonraker-setup-v0.2.2`. In your root SSH session, change to the directory containing `tools/` and `bundle/`. Keep Klipper ready and the printer idle. Finish active or paused prints and confirm that the heater targets are zero, the job queue is empty and any running update has finished.
-3. Check the detected profile and the plan. Review the current version and any indicated target before proceeding. Setup stops if it finds an unsupported installation or an unexpected change.
+3. Check the detected profile and the plan. Review the current version and any indicated target before proceeding. Setup stops if it finds an unsupported installation or an unexpected change. If Moonraker is unavailable, start with the [read-only diagnosis](#diagnose-without-moonraker).
 
    ```sh
    /usr/bin/python3.8 -I -B tools/setup.py check
@@ -34,7 +34,7 @@ For a first installation, compare your K1C firmware and exact Moonraker commit w
 
    To opt in to automatic preparation during this installation, add `--enable-auto` to `install`. Review [automatic preparation](#automatic-preparation) first.
 
-On a fresh installation, the data partition needs about 264 MiB free after the upload, including staging space and a reserve. A direct migration also reserves the size of the SQLite database for its backup. Setup uses `bundle/` at the package root by default. `--bundle` is optional and selects a different directory containing the same verified assets. Setup keeps the verified tools for maintenance under `/usr/data/k1c-moonraker-tool`. Keep your ZIP and the printer's recovery files.
+On a fresh installation, the data partition needs about 264 MiB free after the upload, including staging space and a reserve. Adoption and direct migration to the managed v41 runtime also reserve the size of the SQLite database for its backup. Setup uses `bundle/` at the package root by default. `--bundle` is optional and selects a different directory containing the same verified assets. Setup keeps the verified tools for maintenance under `/usr/data/k1c-moonraker-tool`. Keep your ZIP and the printer's recovery files.
 
 ## Supported starting states
 
@@ -43,21 +43,41 @@ The installer checks for a Creality K1C on firmware `1.3.3.46`. An original inst
 | State before setup | Setup action |
 | --- | --- |
 | Original v0.9.3-77, `ccbfd6498941cb4d8b49d192c8dd34feacfbe84a` | Migrates directly to the pinned v41 with the shared runtime after validating the SQLite layout. |
+| Original v0.9.3-87, `06cdffa169109f5ca1309903ad0ee7c2f7f62111` | Migrates directly to the pinned v41 with the shared runtime after validating the SQLite layout. |
 | Original v0.9.3-130, `5b92e52e296d99ce43d1612ae83fb588ae47fc27` | Migrates directly to the pinned v41 with the shared runtime after validating the SQLite layout. |
+| Original v0.9.3-140, `bac55c65f84315ff5a3ba2e02a8fb9aff461ec4b` | Migrates directly to the pinned v41 with the shared runtime after validating the SQLite layout. |
 | Original v0.11.0-0, `985c1d0bbeb90bc057d34a232c9dc3b05e0c6c8d` | Migrates directly to the pinned v41 with the shared runtime after validating the SQLite layout. |
 | Original v31, `e0942594efb1c141ba2ff004257f5833aae21e28` | Migrates directly to the pinned v41 with the shared runtime after validating the SQLite layout. |
 | Original v35, `43264ce144209740d7e6c6968f52f42cfacd74e6` | Installs the managed runtime and performs the exact single update to the base target v39. |
 | Original v39, `44c800f5b01becb9d98e45ce5defc83baa16139f` | Installs the managed runtime on v39. |
+| Original v41, `c390c46f04149ca5960b5bc40f4576573e1b0e66` | Validates the SQLite layout and starts the managed runtime on the same v41 commit. |
 | Managed v31 or v35 with the original v39 pin and matching recovery record | Finishes the initial update if no earlier request is pending. |
 | Supported active managed v39 (commit above) or v41 (`c390c46f04149ca5960b5bc40f4576573e1b0e66`) | Reuses the verified managed runtime and its recovery state. |
 
-The four direct migrations use the runtime and wheels from the same ZIP. `install` switches to the exact v41 commit shown above and starts the managed runtime. After setup, run `check` again and compare `current` with that commit. The original checkout state and Python environment remain available for recovery. The direct migration requires the reviewed SQLite history and totals tables. An LMDB-only database, a differing schema or a fork needs its own migration review.
+The six direct migrations and v41 adoption share the runtime and wheels from the same ZIP. `strategy: direct_to_v41` switches from a reviewed older commit to the exact v41 commit. `strategy: adopt_v41` keeps the original v41 commit and starts it with the managed runtime. After either route, run `check` again and compare `current` with the exact v41 commit. Setup keeps the original checkout state and Python environment for recovery. Both routes require the reviewed SQLite history and totals tables. An LMDB-only database, a differing schema or a fork needs its own migration review.
 
-If the exact target commit is missing from a supported original installation, `check` verifies the offline assets and reports `target_fetch_required` with the target for that starting state. On `install`, setup fetches that exact commit over HTTPS from the official Moonraker repository and checks the full profile. `strategy: direct_to_v41` identifies the four direct migrations.
+If the exact target commit is missing from a supported original installation, `check` verifies the offline assets and reports `target_fetch_required` with the target for that starting state. On `install`, setup fetches that exact commit over HTTPS from the official Moonraker repository and checks the full profile.
 
 Setup registers the separate `k1c_moonraker_check` tool row. The printer needs network access to the official public repositories for registration and source updates. When setup reports `status: prepared` and `gui_ready: true`, check its exact `target` in Mainsail under **Machine → Update Manager**, or in Fluidd's Update Manager. Update only the **Moonraker** row and run `verify` after reconnecting. If setup reports that it is waiting for a profile, the current Moonraker pin remains active.
 
 The `k1c_moonraker_check` row follows stable releases of the tool in its own checkout. Stable tool tags and releases can appear there. Untagged development commits are outside that channel. The tool row updates this separate checkout. The **Moonraker** row installs the prepared Moonraker target. Other configured applications follow their own update settings.
+
+## Diagnose without Moonraker
+
+If Moonraker is stopped or its API is unreachable, run this from the extracted installer in your authorized root SSH session. The command works with an unreadable recovery record and uses local, read-only checks. It reports a next step for review.
+
+```sh
+/usr/bin/python3.8 -I -B tools/setup.py diagnose
+```
+
+The JSON report uses fixed labels for the service process, launcher, Python environment, database and recovery. `commit` is the full local Moonraker commit or `null`. `reviewed_commit` indicates a match with the installer's list of exact starting commits. `firmware` reports supported version `1.3.3.46` or a status label. `database` identifies an SQLite header or a non-empty LMDB file at the expected location. `mixed` indicates both. The normal setup check verifies service readiness and the full profile before installation.
+
+| `next_step` | Action |
+| --- | --- |
+| `review_recovery` | Keep the recovery files and inspect the recorded state before any new installation. |
+| `review_stopped_service` | Inspect why Moonraker is stopped or could not be identified. |
+| `run_setup_check` | Run the normal `check` with Moonraker and Klipper ready. |
+| `review_setup` | Compare the local installation with the supported profile and resolve differences. |
 
 ## Check and apply later Moonraker updates
 
@@ -122,7 +142,7 @@ Use the recovery action that fits the recorded state. The versioned local launch
 /usr/bin/python3.8 -I -B /usr/data/k1c-moonraker-tool-source/tools/maintenance.py rollback-managed
 ```
 
-`restore-stock` returns to the original Python environment, configuration and launcher. It requires an interactive terminal and two distinct confirmations. Enter `yes` or `ja`, then enter `RESTORE STOCK`.
+`restore-stock` returns to the original Moonraker commit, Python environment, configuration and launcher. For an adopted original v41 installation, the commit stays at v41. It requires an interactive terminal and two distinct confirmations. Enter `yes` or `ja`, then enter `RESTORE STOCK`.
 
 ```sh
 /usr/bin/python3.8 -I -B /usr/data/k1c-moonraker-tool-source/tools/maintenance.py restore-stock
@@ -130,13 +150,13 @@ Use the recovery action that fits the recorded state. The versioned local launch
 
 Both managed recovery paths preserve the current print history. If setup is interrupted, reconnect and run `tools/setup.py check` from the extracted installer folder. For `initial_pending` or `transition_pending`, keep the output and recovery files and follow the reported recovery instruction before another install or update.
 
-If an interrupted direct migration leaves Moonraker stopped, run the installed base installer's `status` first. Use `rollback` to restore the previous installation once the printer is idle and the recovery checks pass. For v0.2.2 the installer is `/usr/data/k1c-moonraker-tool/v0.2.2/tools/install.py` and uses `/usr/bin/python3.8 -I -B`. If activation detected a history change, retain the live database and its safety copy before attempting recovery.
+If an interrupted v41 adoption or direct migration leaves Moonraker stopped, use the [read-only diagnosis](#diagnose-without-moonraker) and run the installed base installer's `status`. Use `rollback` to restore the previous installation once the printer is idle and the recovery checks pass. For v0.2.2 the installer is `/usr/data/k1c-moonraker-tool/v0.2.2/tools/install.py` and uses `/usr/bin/python3.8 -I -B`. If activation detected a history change, retain the live database and its safety copy before attempting recovery.
 
 ## Validation and licensing
 
 On my K1C, I tested the stock v39 installation, an earlier v35-to-v39 pilot and the managed v39 → v41 → v39 transition. The v0.2.0 Mainsail test exposed a Moonraker restart failure. In v0.2.1, the automatic restart after the Mainsail update and a separate printer reboot both passed. The device tests checked Klipper, package consistency and print history.
 
-The full test suite passed in Windows Subsystem for Linux (WSL), with 125 tests covering the installer and maintenance tools. For the four legacy starting commits, the tests covered direct installation on v41, rollback and SQLite print history. Separate WSL runs with real Moonraker and simulated print events confirmed that print history and totals survived each round trip. I kept my K1C on its current setup to avoid downgrading it for these tests. Hardware validation of these four direct migrations is pending.
+All 140 installer and maintenance tests passed in Windows Subsystem for Linux (WSL). They cover v41 adoption, the six direct migrations, rollback, SQLite print history and the read-only diagnosis. Separate WSL runs with real Moonraker and simulated print events confirmed that print history and totals survived the round trips. I kept my K1C on its current setup to avoid downgrading it for these tests. Hardware validation of the new paths is pending.
 
 Before future tool releases, I will continue to test the current managed update workflow on my own K1C and document the scope of the device tests. I aim to review relevant Moonraker changes and make any necessary tool updates available as soon as I can.
 
