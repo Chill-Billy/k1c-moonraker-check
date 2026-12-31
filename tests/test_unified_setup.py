@@ -221,6 +221,18 @@ class UnifiedSetupTests(unittest.TestCase):
         self.installer.installed_firmware.assert_not_called()
         self.provision.assert_not_called()
 
+    def test_diagnose_cli_dispatches_without_setup_or_provisioning(self):
+        expected = {"status": "diagnosed", "service": "not_detected"}
+        deployment = Mock()
+        with patch("builtins.print") as output, patch.object(os, "umask"), patch.dict(os.environ), \
+                patch("k1c_maintenance.setup.diagnose", return_value=expected) as probe, \
+                patch("k1c_maintenance.setup.Setup", side_effect=AssertionError("setup during diagnosis")):
+            self.assertEqual(run(self.installer, self.provision, ["diagnose"], deployment=deployment), 0)
+        self.assertEqual(json.loads(output.call_args.args[0]), expected)
+        probe.assert_called_once_with(self.installer)
+        self.provision.assert_not_called()
+        self.assertFalse(deployment.mock_calls)
+
     def test_first_setup_verifies_bundle_then_installs_and_finishes_only_the_v39_base(self):
         initial = self.state("initial", current=V35, tool=False)
         managed = self.state("managed", tool=False)

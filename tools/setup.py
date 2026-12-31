@@ -22,6 +22,7 @@ INSTALLED_FILES = LEGACY_FILES + (
     "tools/maintenance.py",
     "k1c_maintenance/automatic.py",
     "k1c_maintenance/deployment.py",
+    "k1c_maintenance/diagnose.py",
     "k1c_maintenance/managed_config.py",
     "k1c_maintenance/profiles.json",
     "k1c_maintenance/profiles.py",
@@ -86,20 +87,23 @@ def main():
     package_root = Path(__file__).resolve().parents[1]
     sys.path.insert(0, str(package_root))
     from k1c_maintenance.deployment import Deployment
-    from k1c_maintenance.setup import run
+    from k1c_maintenance.setup import arguments, run
     from k1c_maintenance.transition import load_installer
 
     os.umask(0o077)
     os.environ["GIT_NO_REPLACE_OBJECTS"] = "1"
     os.environ.pop("GIT_SSL_NO_VERIFY", None)
     try:
-        installer = load_installer(package_root / "tools")
+        args = arguments()
+        installer = load_installer(package_root / "tools", use_recovery=args.action != "diagnose")
+        if args.action == "diagnose":
+            return run(installer, None, args)
 
         def provision_recovery():
             provision_for_setup(package_root, installer)
 
         deployment = Deployment(installer, provision_recovery)
-        return run(installer, provision_recovery, deployment=deployment)
+        return run(installer, provision_recovery, args, deployment=deployment)
     except (ValueError, KeyError) as error:
         print(f"Stopped: {error}", file=sys.stderr)
         return 1

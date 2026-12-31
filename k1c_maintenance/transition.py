@@ -81,9 +81,10 @@ def _verified_module(name, path, source):
     return module
 
 
-def load_installer(tools=None):
-    """Use the installer named by recovery, or the package for a new setup."""
-    record = _installer_record()
+def load_installer(tools=None, *, use_recovery=True):
+    """Verify the installer selected for setup, maintenance or package-only diagnosis."""
+    require(use_recovery or tools is not None, "A package is required for diagnosis.")
+    record = _installer_record() if use_recovery else None
     if tools is not None and (record is None or record["phase"] == "rolled-back"):
         directory, version = tools, VERSION_DIRECTORY
     elif record is not None and record.get("installer_version") == VERSION_DIRECTORY:
@@ -116,6 +117,8 @@ def load_installer(tools=None):
         else:
             sys.modules[bundle_name] = previous_bundle
 
+    if not use_recovery:
+        return installer
     read_state = installer.read_state
 
     def read_selected_state():

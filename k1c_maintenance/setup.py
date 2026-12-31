@@ -13,6 +13,7 @@ import tarfile
 from typing import Optional
 
 from .deployment import stop_automatic
+from .diagnose import diagnose
 from .managed_config import read_managed_config, render_config
 from .transition import MOONRAKER_ORIGIN, Maintenance, OfflineDependenciesError, TransitionError, digest, require
 
@@ -552,19 +553,31 @@ class Setup:
             return self._stage_next(state)
 
 
+def arguments(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=("verify-bundle", "diagnose", "check", "install",
+                                          "enable-auto", "disable-auto", "offer"))
+    parser.add_argument("--enable-auto", action="store_true", help="Enable automatic offers during install.")
+    parser.add_argument("--bundle", type=Path)
+    args = parser.parse_args(argv)
+    if args.enable_auto and args.action != "install":
+        parser.error("--enable-auto is only supported with install.")
+    if args.bundle is not None and args.action == "diagnose":
+        parser.error("diagnose does not use a bundle directory.")
+    return args
+
+
 def run(installer, provision, argv=None, *, deployment=None):
     """Run the unified local command with the launcher's verified installer."""
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("verify-bundle", "check", "install", "enable-auto", "disable-auto", "offer"))
-    parser.add_argument("--enable-auto", action="store_true", help="Enable automatic offers during install.")
-    parser.add_argument("--bundle", type=Path, default=Path(installer.__file__).resolve().parents[1] / "bundle")
-    args = parser.parse_args(argv)
+    args = argv if isinstance(argv, argparse.Namespace) else arguments(argv)
     os.umask(0o077)
     os.environ["GIT_NO_REPLACE_OBJECTS"] = "1"
     try:
-        setup = Setup(installer, provision, args.bundle, deployment=deployment)
-        if args.enable_auto and args.action != "install":
-            parser.error("--enable-auto is only supported with install.")
+        if args.action == "diagnose":
+            print(json.dumps(diagnose(installer), indent=2))
+            return 0
+        bundle = args.bundle or Path(installer.__file__).resolve().parents[1] / "bundle"
+        setup = Setup(installer, provision, bundle, deployment=deployment)
         actions = {"verify-bundle": setup.verify_bundle, "check": setup.check,
                    "install": lambda: setup.install(enable_auto=args.enable_auto),
                    "enable-auto": setup.enable_auto, "disable-auto": setup.disable_auto, "offer": setup.offer}

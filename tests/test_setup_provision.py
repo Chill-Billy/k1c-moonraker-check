@@ -139,6 +139,16 @@ class InstallerSelectionTests(unittest.TestCase):
         with self.assertRaisesRegex(TransitionError, "verified base installer files"):
             transition.load_installer(self.package)
 
+    def test_diagnosis_selects_verified_package_even_when_recovery_is_unreadable(self):
+        self.record.write_bytes(b"corrupt recovery record")
+        with self.assertRaises(ValueError):
+            transition.load_installer(self.package)
+        loaded = transition.load_installer(self.package, use_recovery=False)
+        self.assertEqual(Path(loaded.__file__).parent, self.package)
+        (self.package / "install.py").write_bytes(b"unverified package installer")
+        with self.assertRaisesRegex(TransitionError, "verified base installer files"):
+            transition.load_installer(self.package, use_recovery=False)
+
     def test_state_changes_cannot_reuse_previously_selected_legacy_installer(self):
         self.set_record(phase="active")
         loaded = transition.load_installer(self.package)
