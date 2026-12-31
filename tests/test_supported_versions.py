@@ -85,8 +85,8 @@ def git_fixture(head):
     return Mock(side_effect=lambda *args: responses[args])
 
 
-class LegacyStockVersionsTests(unittest.TestCase):
-    def test_native_stock_preflight_accepts_v35_and_v39_and_only_pins_v39(self):
+class StockVersionsTests(unittest.TestCase):
+    def test_stock_preflight_accepts_v35_and_v39_as_direct_sources_for_v41(self):
         self.assertEqual(legacy.TARGET, V39)
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory).resolve()
@@ -106,6 +106,7 @@ class LegacyStockVersionsTests(unittest.TestCase):
                         legacy, BASE=root / "managed", LIVE=live, CONFIG=config, DATABASE=database,
                         SERVICE=service, FIRMWARE_LAUNCHER_SHA=hashlib.sha256(launcher).hexdigest(),
                         installed_firmware=Mock(), process=Mock(return_value=(123, 1, stock_python)),
+                        migration_history=Mock(),
                         git=git, api=Mock(return_value={"config": {"machine": {"provider": "supervisord_cli"}}}),
                         idle=Mock(return_value=({"components": ["machine"]}, {
                             "is_valid": True, "is_dirty": False, "current_hash": commit,
@@ -117,12 +118,16 @@ class LegacyStockVersionsTests(unittest.TestCase):
                         self.assertEqual(base, ORIGINAL_CONFIG)
                         self.assertEqual(original, launcher)
                         self.assertEqual(patched, launcher.replace(legacy.OLD_BLOCK, legacy.HOOK_BLOCK))
-                        self.assertEqual(legacy.config_pin(base),
+                        self.assertEqual(legacy.stock_target(commit), V41)
+                        self.assertEqual(legacy.config_pin(base, legacy.stock_target(commit)),
                                          base + b"\n[update_manager moonraker]\npinned_commit: "
-                                         + V39.encode("ascii") + b"\n")
+                                         + V41.encode("ascii") + b"\n")
+                        legacy.migration_history.assert_called_once_with(database)
                     git.assert_any_call("show", commit + ":" + REQUIREMENTS_PATH)
-                    git.assert_any_call("show", V39 + ":" + REQUIREMENTS_PATH)
-                    git.assert_called_with("merge-base", "--is-ancestor", commit, V39)
+                    git.assert_any_call("show", commit + ":" + SYSTEM_DEPENDENCIES_PATH)
+                    git.assert_any_call("show", V41 + ":" + REQUIREMENTS_PATH)
+                    git.assert_any_call("show", V41 + ":" + SYSTEM_DEPENDENCIES_PATH)
+                    git.assert_called_with("merge-base", "--is-ancestor", commit, V41)
 
     def test_upstream_accepts_exact_original_v41_and_checks_both_manifests(self):
         git = git_fixture(V41)

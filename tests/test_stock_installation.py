@@ -19,6 +19,7 @@ with patch.object(sys, "path", [str(Path(__file__).resolve().parents[1] / "tools
 
 V31 = "e0942594efb1c141ba2ff004257f5833aae21e28"
 V35 = "43264ce144209740d7e6c6968f52f42cfacd74e6"
+V39 = "44c800f5b01becb9d98e45ce5defc83baa16139f"
 V41 = "c390c46f04149ca5960b5bc40f4576573e1b0e66"
 V0 = "985c1d0bbeb90bc057d34a232c9dc3b05e0c6c8d"
 V093_77 = "ccbfd6498941cb4d8b49d192c8dd34feacfbe84a"
@@ -111,8 +112,9 @@ class StockInstallationTests(unittest.TestCase):
         history = install.history
         requirements_hash = hashlib.sha256(REQUIREMENTS).hexdigest()
         system_requirements_hash = hashlib.sha256(SYSTEM_REQUIREMENTS).hexdigest()
-        self.assertIn(V41, install.DIRECT_SOURCES)
-        contexts.enter_context(patch.dict(install.DIRECT_SOURCES, {V41: (requirements_hash, system_requirements_hash)}))
+        shared_manifests = dict.fromkeys((V35, V39, V41), (requirements_hash, system_requirements_hash))
+        self.assertLessEqual(shared_manifests.keys(), install.DIRECT_SOURCES.keys())
+        contexts.enter_context(patch.dict(install.DIRECT_SOURCES, shared_manifests))
         contexts.enter_context(patch.multiple(
             install, DATA=root, BASE=base, REPO=self.repo, LIVE=self.live,
             CONFIG=self.config, DATABASE=self.database, SERVICE=self.launcher,
@@ -146,7 +148,7 @@ class StockInstallationTests(unittest.TestCase):
         self.source = self.head = source
         self.target = V41
         self.manifests[source] = (
-            self.manifests[V41] if source == V31
+            self.manifests[V41] if source in (V31, V35, V39)
             else (b"pillow<=11.1.0\n", b'{"debian":["fixture-old-package"]}')
         )
         self.assertIn(source, install.DIRECT_SOURCES)
@@ -240,22 +242,57 @@ class StockInstallationTests(unittest.TestCase):
         self.head = install.TARGET
         self.start(self.head, self.venv / "bin/python")
 
-    def test_v35_native_update_and_stock_rollback_keep_jobs_written_on_both_versions(self):
-        before = install.history()
-        install.install(self.setup.bundle)
-        self.assert_native_roundtrip(V35, before)
-
-    def test_existing_v31_journal_without_base_keeps_the_native_v39_path(self):
-        self.prepare_direct_source(V31)
-        self.target = install.TARGET
+    def install_earlier_v39_base(self, source):
+        self.prepare_direct_source(source)
+        self.target = V39
         before = install.history()
         with patch.object(install, "stock_target", return_value=self.target):
             install.install(self.setup.bundle)
         previous = install.read_state()
-        self.assertEqual(previous.pop("base_commit"), install.TARGET)
+        self.assertEqual(previous.pop("base_commit"), V39)
         self.assertNotIn("original_history", previous)
         install.save_state(previous)
+        return before
+
+    def test_existing_v35_journal_without_base_keeps_the_native_v39_path(self):
+        before = self.install_earlier_v39_base(V35)
+        self.assert_native_roundtrip(V35, before)
+
+    def test_existing_v31_journal_without_base_keeps_the_native_v39_path(self):
+        before = self.install_earlier_v39_base(V31)
         self.assert_native_roundtrip(V31, before)
+
+    def test_existing_v39_journal_without_base_restores_original_v39(self):
+        before = self.install_earlier_v39_base(V39)
+        managed = self.setup._snapshot()
+        self.assertEqual((managed.kind, managed.current, managed.pin), ("managed", V39, V39))
+        self.assertEqual(install.history(self.recovery / self.database.name), before)
+        self.append_job("after.gcode")
+
+        self.setup.maintenance.restore_stock()
+        self.assert_stock_restored(V39)
+        self.assertEqual(self.resets, [])
+        self.assertEqual(self.starts, [(V39, b"shared runtime"), (V39, b"stock runtime")])
+        self.assert_history("before.gcode", "after.gcode")
+
+    def test_earlier_direct_v39_journal_retains_the_original_legacy_rollback(self):
+        self.prepare_direct_source(V093_77)
+        self.target = V39
+        before = install.migration_history(self.database)
+        with patch.object(install, "DIRECT_TARGET", V39):
+            install.install(self.setup.bundle)
+        previous = install.read_state()
+        self.assertEqual(previous.pop("base_commit"), V39)
+        self.assertEqual(previous["original_history"], before)
+        self.assertTrue(previous["migration_verified"])
+        install.save_state(previous)
+        self.append_job("after.gcode")
+
+        self.setup.maintenance.restore_stock()
+        self.assert_stock_restored(V093_77)
+        self.assertEqual(self.resets, [V39, V093_77])
+        self.assertEqual(self.starts, [(V39, b"shared runtime"), (V093_77, b"stock runtime")])
+        self.assert_history("before.gcode", "after.gcode")
 
     def assert_native_roundtrip(self, source, before):
         initial = self.setup._snapshot()
@@ -295,6 +332,9 @@ class StockInstallationTests(unittest.TestCase):
     def exercise_direct_migration(self, source):
         self.prepare_direct_source(source)
         before = install.history()
+        stock = self.setup.check()
+        self.assertEqual((stock["status"], stock["current"], stock["target"], stock["strategy"]),
+                         ("stock", source, V41, "direct_to_v41"))
         install.install(self.setup.bundle)
         managed = self.setup._snapshot()
         self.assertEqual((managed.kind, managed.current, managed.initial), ("managed", V41, None))
@@ -323,6 +363,12 @@ class StockInstallationTests(unittest.TestCase):
 
     def test_v31_moves_directly_to_v41_and_restores_stock(self):
         self.exercise_direct_migration(V31)
+
+    def test_v35_moves_directly_to_v41_and_restores_stock(self):
+        self.exercise_direct_migration(V35)
+
+    def test_v39_moves_directly_to_v41_and_restores_stock(self):
+        self.exercise_direct_migration(V39)
 
     def test_v0_11_0_0_moves_directly_to_v41_and_restores_stock(self):
         self.exercise_direct_migration(V0)

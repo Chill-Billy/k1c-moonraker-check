@@ -317,7 +317,7 @@ class Setup:
         require(list(process[:2]) != journal["pid"]
                 and self._local_snapshot() == journal["local_files"] and i.history() == journal["history"],
                 "The initial update did not preserve the expected restart, local files or print history.")
-        require(i.upstream() == (i.TARGET, state.recovery["branch"]),
+        require(self._initial_checkout(i.TARGET) == (i.TARGET, state.recovery["branch"]),
                 "The initial Moonraker update finished on an unexpected checkout.")
         i.pip_probe()
         self._save_initial(journal, "complete")

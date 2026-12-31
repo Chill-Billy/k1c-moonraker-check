@@ -2,7 +2,7 @@
 
 [Deutsch](README.de.md) · [Assisted setup and maintenance](ASSISTED-SETUP.md) · [Changelog](CHANGELOG.md)
 
-The v0.2.2 package is a local candidate. The new v41 adoption and direct migration paths still require K1C acceptance tests before release.
+The v0.2.2 package is a local candidate. See [Validation and licensing](#validation-and-licensing) for the scope of the device and WSL tests.
 
 The installer provides the Python 3.13 runtime, offline wheels and maintenance tools in one ZIP. Setup detects the printer's starting state. You install a prepared update using the **Moonraker** row in Mainsail or Fluidd.
 
@@ -48,13 +48,13 @@ The installer checks for a Creality K1C on firmware `1.3.3.46`. An original inst
 | Original v0.9.3-140, `bac55c65f84315ff5a3ba2e02a8fb9aff461ec4b` | Migrates directly to the pinned v41 with the shared runtime after validating the SQLite layout. |
 | Original v0.11.0-0, `985c1d0bbeb90bc057d34a232c9dc3b05e0c6c8d` | Migrates directly to the pinned v41 with the shared runtime after validating the SQLite layout. |
 | Original v31, `e0942594efb1c141ba2ff004257f5833aae21e28` | Migrates directly to the pinned v41 with the shared runtime after validating the SQLite layout. |
-| Original v35, `43264ce144209740d7e6c6968f52f42cfacd74e6` | Installs the managed runtime and performs the exact single update to the base target v39. |
-| Original v39, `44c800f5b01becb9d98e45ce5defc83baa16139f` | Installs the managed runtime on v39. |
+| Original v35, `43264ce144209740d7e6c6968f52f42cfacd74e6` | Migrates directly to the pinned v41 with the shared runtime after validating the SQLite layout. |
+| Original v39, `44c800f5b01becb9d98e45ce5defc83baa16139f` | Migrates directly to the pinned v41 with the shared runtime after validating the SQLite layout. |
 | Original v41, `c390c46f04149ca5960b5bc40f4576573e1b0e66` | Validates the SQLite layout and starts the managed runtime on the same v41 commit. |
-| Managed v31 or v35 with the original v39 pin and matching recovery record | Finishes the initial update if no earlier request is pending. |
+| Existing managed v31 or v35 with the original v39 pin and matching recovery record | Completes the initial update to v39 if no earlier request is pending. |
 | Supported active managed v39 (commit above) or v41 (`c390c46f04149ca5960b5bc40f4576573e1b0e66`) | Reuses the verified managed runtime and its recovery state. |
 
-The six direct migrations and v41 adoption share the runtime and wheels from the same ZIP. `strategy: direct_to_v41` switches from a reviewed older commit to the exact v41 commit. `strategy: adopt_v41` keeps the original v41 commit and starts it with the managed runtime. After either route, run `check` again and compare `current` with the exact v41 commit. Setup keeps the original checkout state and Python environment for recovery. Both routes require the reviewed SQLite history and totals tables. An LMDB-only database, a differing schema or a fork needs its own migration review.
+The eight direct migrations and v41 adoption share the runtime and wheels from the same ZIP. For a fresh installation from one of the eight original commits, `strategy: direct_to_v41` switches directly to the exact v41 commit. `strategy: adopt_v41` keeps the original v41 commit and starts it with the managed runtime. After either route, run `check` again and compare `current` with the exact v41 commit. Setup keeps the original checkout state and Python environment for recovery. Both routes require the reviewed SQLite history and totals tables. An LMDB-only database, a differing schema or a fork needs its own migration review.
 
 If the exact target commit is missing from a supported original installation, `check` verifies the offline assets and reports `target_fetch_required` with the target for that starting state. On `install`, setup fetches that exact commit over HTTPS from the official Moonraker repository and checks the full profile.
 
@@ -111,7 +111,7 @@ To inspect an exact target or use the combined SSH update, use the maintenance l
 /usr/bin/python3.8 -I -B /usr/data/k1c-moonraker-tool-source/tools/maintenance.py check
 ```
 
-The check looks for the official upstream target independently of the current pin. The exact v39-to-v41 transition is covered by a tested profile. A later commit at the official upstream branch tip can qualify automatically if it is a fast-forward, the Python and system dependency files are identical and changes are limited to allowed, non-executable documentation. Code, dependency or system changes need a reviewed profile. Matching Python packages alone do not verify compatibility. `target_not_local` means the target needs to be fetched and checked. `waiting_for_profile` means the current pin stays active.
+The check looks for the official upstream target independently of the current pin. For an existing managed v39 installation, the exact transition to v41 is covered by a tested profile. A later commit at the official upstream branch tip can qualify automatically if it is a fast-forward, the Python and system dependency files are identical and changes are limited to allowed, non-executable documentation. Code, dependency or system changes need a reviewed profile. Matching Python packages alone do not verify compatibility. `target_not_local` means the target needs to be fetched and checked. `waiting_for_profile` means the current pin stays active.
 
 For the combined SSH update, review the full target hash from `check` and set `target_commit` to that hash in the same session. This example checks the tested v41 target. Use `update --target` after confirming the transition. It prepares the target, performs the single Moonraker update and verifies the result.
 
@@ -156,7 +156,7 @@ If an interrupted v41 adoption or direct migration leaves Moonraker stopped, use
 
 On my K1C, I tested the stock v39 installation, an earlier v35-to-v39 pilot and the managed v39 → v41 → v39 transition. The v0.2.0 Mainsail test exposed a Moonraker restart failure. In v0.2.1, the automatic restart after the Mainsail update and a separate printer reboot both passed. The device tests checked Klipper, package consistency and print history.
 
-All 140 installer and maintenance tests passed in Windows Subsystem for Linux (WSL). They cover v41 adoption, the six direct migrations, rollback, SQLite print history and the read-only diagnosis. Separate WSL runs with real Moonraker and simulated print events confirmed that print history and totals survived the round trips. I kept my K1C on its current setup to avoid downgrading it for these tests. Hardware validation of the new paths is pending.
+All 145 installer and maintenance tests passed in Windows Subsystem for Linux (WSL). They cover v41 adoption, direct migrations, rollback, SQLite print history and the read-only diagnosis. Separate WSL runs with real Moonraker and simulated print events confirmed that print history and totals survived the round trips from the exact starting commits. Device tests for the five original starting commits older than v31 are pending.
 
 Before future tool releases, I will continue to test the current managed update workflow on my own K1C and document the scope of the device tests. I aim to review relevant Moonraker changes and make any necessary tool updates available as soon as I can.
 

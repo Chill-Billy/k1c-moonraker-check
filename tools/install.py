@@ -42,6 +42,8 @@ SYSTEM_REQUIREMENTS_SHA = "0422dd77614c36cd0e1208ac2e9a7b23c1d7fc5f3367c2eccef80
 DIRECT_SOURCES = {
     DIRECT_TARGET: (REQUIREMENTS_SHA, SYSTEM_REQUIREMENTS_SHA),
     V31: (REQUIREMENTS_SHA, SYSTEM_REQUIREMENTS_SHA),
+    OLD: (REQUIREMENTS_SHA, SYSTEM_REQUIREMENTS_SHA),
+    TARGET: (REQUIREMENTS_SHA, SYSTEM_REQUIREMENTS_SHA),
     "985c1d0bbeb90bc057d34a232c9dc3b05e0c6c8d": (
         "6af11d0e8fd0d879fa3ba5d99c8374e6e5b8a8370ea7b7634264f21354fe44ec",
         SYSTEM_REQUIREMENTS_SHA,
@@ -63,7 +65,7 @@ DIRECT_SOURCES = {
         "6145a4b853cebaf94aba2adbd2e4e121379955a04250d115d925d84c0ba41b42",
     ),
 }
-STOCK_SOURCES = (OLD, TARGET, *DIRECT_SOURCES)
+STOCK_SOURCES = tuple(DIRECT_SOURCES)
 MIGRATION_SCHEMA = {
     "job_history": ("job_id", "user", "filename", "status", "start_time", "end_time", "print_duration",
                     "total_duration", "filament_used", "metadata", "auxiliary_data", "instance_id"),
@@ -627,7 +629,7 @@ def retire_previous():
 
 def migrated_stock(state):
     return (state["commit"] in DIRECT_SOURCES
-            and (state["commit"] not in INITIAL_SOURCES or state.get("base_commit") == DIRECT_TARGET))
+            and (state["commit"] not in (*INITIAL_SOURCES, TARGET) or state.get("base_commit") == DIRECT_TARGET))
 
 
 def rollback(state):

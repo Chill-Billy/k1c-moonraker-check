@@ -95,8 +95,9 @@ def main():
     os.environ.pop("GIT_SSL_NO_VERIFY", None)
     try:
         args = arguments()
-        installer = load_installer(package_root / "tools", use_recovery=args.action != "diagnose")
-        if args.action == "diagnose":
+        inspect_package = args.action in {"diagnose", "verify-bundle"}
+        installer = load_installer(package_root / "tools", use_recovery=not inspect_package)
+        if inspect_package:
             return run(installer, None, args)
 
         def provision_recovery():

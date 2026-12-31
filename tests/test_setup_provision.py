@@ -8,6 +8,7 @@ from unittest.mock import Mock, patch
 from k1c_maintenance import transition
 from k1c_maintenance.deployment import VERSION_DIRECTORY
 from k1c_maintenance.transition import TransitionError
+from tools import setup as launcher
 from tools.setup import INSTALLED_FILES, provision, provision_for_setup
 
 
@@ -63,6 +64,21 @@ class RecoveryToolsTests(unittest.TestCase):
         self.assertEqual((recovery_tools / "tools/install.py").read_bytes(), b"old verified copy")
         self.assertEqual((recovery_tools / "v0.2.1/tools/install.py").read_bytes(), b"old verified copy")
         self.assertEqual((recovery_tools / VERSION_DIRECTORY / "tools/install.py").read_bytes(), b"tools/install.py")
+
+    def test_package_inspection_selects_the_extracted_installer_for_both_actions(self):
+        for action in ("diagnose", "verify-bundle"):
+            with self.subTest(action=action):
+                args = Mock(action=action)
+                python = Mock(flags=Mock(isolated=True), dont_write_bytecode=True)
+                with patch("tools.setup.sys", python), patch("tools.setup.os.umask"), \
+                        patch.dict(launcher.os.environ), \
+                        patch("k1c_maintenance.setup.arguments", return_value=args), \
+                        patch("k1c_maintenance.transition.load_installer") as load, \
+                        patch("k1c_maintenance.setup.run", return_value=0) as run:
+                    self.assertEqual(launcher.main(), 0)
+                tools = Path(launcher.__file__).resolve().parent
+                load.assert_called_once_with(tools, use_recovery=False)
+                run.assert_called_once_with(load.return_value, None, args)
 
 
 class InstallerSelectionTests(unittest.TestCase):

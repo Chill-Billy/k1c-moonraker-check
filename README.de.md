@@ -2,7 +2,7 @@
 
 [English](README.md) · [Assistierte Einrichtung und Wartung](ASSISTED-SETUP.md) · [Änderungsverlauf](CHANGELOG.de.md)
 
-Das v0.2.2-Paket ist ein lokaler Testkandidat. Für die neue Übernahme von v41 und die Direktwechsel auf v41 stehen die Gerätetests am K1C vor der Veröffentlichung aus.
+Das v0.2.2-Paket ist ein lokaler Testkandidat. Der Umfang der Geräte- und WSL-Tests steht unter [Validierung und Lizenz](#validierung-und-lizenz).
 
 Das Installations-ZIP enthält die Python-3.13-Laufzeit, lokale Wheels und Wartungswerkzeuge. Das Setup erkennt den Ausgangszustand des Druckers. Ein vorbereitetes Update installierst du über die Zeile **Moonraker** in Mainsail oder Fluidd.
 
@@ -48,13 +48,13 @@ Der Installer prüft auf Creality K1C mit Firmware `1.3.3.46`. Eine Originalinst
 | Original v0.9.3-140, `bac55c65f84315ff5a3ba2e02a8fb9aff461ec4b` | Wechselt nach Prüfung des SQLite-Layouts mit der gemeinsamen Laufzeit direkt auf den festgelegten v41-Commit. |
 | Original v0.11.0-0, `985c1d0bbeb90bc057d34a232c9dc3b05e0c6c8d` | Wechselt nach Prüfung des SQLite-Layouts mit der gemeinsamen Laufzeit direkt auf den festgelegten v41-Commit. |
 | Original v31, `e0942594efb1c141ba2ff004257f5833aae21e28` | Wechselt nach Prüfung des SQLite-Layouts mit der gemeinsamen Laufzeit direkt auf den festgelegten v41-Commit. |
-| Original v35, `43264ce144209740d7e6c6968f52f42cfacd74e6` | Installiert die verwaltete Laufzeit und führt das exakte Einzelupdate auf das Basisziel v39 aus. |
-| Original v39, `44c800f5b01becb9d98e45ce5defc83baa16139f` | Installiert die verwaltete Laufzeit auf v39. |
+| Original v35, `43264ce144209740d7e6c6968f52f42cfacd74e6` | Wechselt nach Prüfung des SQLite-Layouts mit der gemeinsamen Laufzeit direkt auf den festgelegten v41-Commit. |
+| Original v39, `44c800f5b01becb9d98e45ce5defc83baa16139f` | Wechselt nach Prüfung des SQLite-Layouts mit der gemeinsamen Laufzeit direkt auf den festgelegten v41-Commit. |
 | Original v41, `c390c46f04149ca5960b5bc40f4576573e1b0e66` | Prüft das SQLite-Layout und startet die verwaltete Laufzeit auf demselben v41-Commit. |
-| Verwaltetes v31 oder v35 mit ursprünglichem v39-Pin und passendem Wiederherstellungseintrag | Schließt das erste Update ab, sofern kein früherer Aufruf aussteht. |
+| Bereits verwaltetes v31 oder v35 mit ursprünglichem v39-Pin und passendem Wiederherstellungseintrag | Schließt das erste Update auf v39 ab, sofern kein früherer Aufruf aussteht. |
 | Unterstütztes aktives verwaltetes v39 (Commit oben) oder v41 (`c390c46f04149ca5960b5bc40f4576573e1b0e66`) | Verwendet die geprüfte verwaltete Laufzeit und ihren Wiederherstellungsstand weiter. |
 
-Die sechs Direktwechsel und die Übernahme von v41 verwenden die Laufzeit und Wheels aus demselben ZIP. `strategy: direct_to_v41` wechselt von einem geprüften älteren Commit auf den exakten v41-Commit. `strategy: adopt_v41` behält den ursprünglichen v41-Commit bei und startet ihn mit der verwalteten Laufzeit. Nach beiden Wegen `check` erneut ausführen und `current` mit dem exakten v41-Commit abgleichen. Der ursprüngliche Checkout-Stand und die Python-Umgebung bleiben für die Wiederherstellung verfügbar. Voraussetzung sind die geprüften SQLite-Tabellen für Druckverlauf und Summen. Eine reine LMDB-Datenbank, ein abweichendes Schema oder ein Fork braucht eine eigene Migrationsprüfung.
+Die acht Direktwechsel und die Übernahme von v41 verwenden die Laufzeit und Wheels aus demselben ZIP. Bei der Ersteinrichtung von einem der acht Original-Commits wechselt `strategy: direct_to_v41` direkt auf den exakten v41-Commit. `strategy: adopt_v41` behält den ursprünglichen v41-Commit bei und startet ihn mit der verwalteten Laufzeit. Nach beiden Wegen `check` erneut ausführen und `current` mit dem exakten v41-Commit abgleichen. Der ursprüngliche Checkout-Stand und die Python-Umgebung bleiben für die Wiederherstellung verfügbar. Voraussetzung sind die geprüften SQLite-Tabellen für Druckverlauf und Summen. Eine reine LMDB-Datenbank, ein abweichendes Schema oder ein Fork braucht eine eigene Migrationsprüfung.
 
 Fehlt bei einer passenden Originalinstallation der exakte Ziel-Commit lokal, prüft `check` die Offline-Dateien und meldet `target_fetch_required` mit dem Ziel des erkannten Ausgangsstands. Bei `install` ruft das Setup genau diesen Commit per HTTPS aus dem offiziellen Moonraker-Repository ab und prüft das vollständige Profil.
 
@@ -111,7 +111,7 @@ Für die Prüfung eines exakten Ziels oder das zusammengefasste SSH-Update den W
 /usr/bin/python3.8 -I -B /usr/data/k1c-moonraker-tool-source/tools/maintenance.py check
 ```
 
-Die Prüfung ermittelt das offizielle Upstream-Ziel unabhängig vom aktuellen Pin. Der exakte Wechsel von v39 auf v41 ist durch ein geprüftes Profil abgedeckt. Ein späterer Commit an der Spitze des offiziellen Upstream-Zweigs kann automatisch zulässig sein, wenn er ein Fast-forward ist, die Dateien für Python- und Systemabhängigkeiten identisch sind und sich ausschließlich zulässige, nicht ausführbare Dokumentationsdateien geändert haben. Änderungen an Code, Abhängigkeiten oder Systemdateien erfordern ein geprüftes Profil. Übereinstimmende Python-Pakete allein belegen keine Kompatibilität. `target_not_local` bedeutet, dass das Ziel erst abgerufen und geprüft werden muss. Bei `waiting_for_profile` bleibt der aktuelle Pin aktiv.
+Die Prüfung ermittelt das offizielle Upstream-Ziel unabhängig vom aktuellen Pin. Für bereits verwaltetes v39 ist der exakte Wechsel auf v41 durch ein geprüftes Profil abgedeckt. Ein späterer Commit an der Spitze des offiziellen Upstream-Zweigs kann automatisch zulässig sein, wenn er ein Fast-forward ist, die Dateien für Python- und Systemabhängigkeiten identisch sind und sich ausschließlich zulässige, nicht ausführbare Dokumentationsdateien geändert haben. Änderungen an Code, Abhängigkeiten oder Systemdateien erfordern ein geprüftes Profil. Übereinstimmende Python-Pakete allein belegen keine Kompatibilität. `target_not_local` bedeutet, dass das Ziel erst abgerufen und geprüft werden muss. Bei `waiting_for_profile` bleibt der aktuelle Pin aktiv.
 
 Für das zusammengefasste SSH-Update den vollständigen Ziel-Hash aus `check` prüfen und in derselben Sitzung als `target_commit` setzen. Dieses Beispiel prüft das getestete v41-Ziel. Nach Bestätigung des Wechsels `update --target` ausführen. Der Befehl bereitet das Ziel vor, führt das Moonraker-Einzelupdate aus und prüft das Ergebnis.
 
@@ -156,7 +156,7 @@ Bleibt Moonraker nach einer unterbrochenen Übernahme oder einem Direktwechsel a
 
 An meinem K1C habe ich die Basisinstallation auf originalem v39, einen früheren Pilotwechsel von v35 auf v39 und den verwalteten Wechsel v39 → v41 → v39 getestet. Beim Mainsail-Test mit v0.2.0 schlug der Moonraker-Neustart fehl. Mit v0.2.1 bestanden der automatische Neustart nach dem Mainsail-Update und ein separater Neustart des Druckers. Die Gerätetests prüften Klipper, Paketkonsistenz und Druckverlauf.
 
-Im Windows-Subsystem für Linux (WSL) bestanden alle 140 Tests für Installer und Wartungswerkzeuge. Sie decken die Übernahme von v41, die sechs Direktwechsel, den Rückbau, den SQLite-Druckverlauf und die lesende Diagnose ab. Separate WSL-Läufe mit echtem Moonraker und simulierten Druckereignissen bestätigten, dass Druckverlauf und Summen beim Rundlauf erhalten blieben. Um ein Downgrade zu vermeiden, blieb mein K1C für diese Prüfungen auf seinem bisherigen Stand. Die Gerätetests für die neuen Wege stehen aus.
+Im Windows-Subsystem für Linux (WSL) bestanden alle 145 Tests für Installer und Wartungswerkzeuge. Sie decken die Übernahme von v41, Direktwechsel, Rückbau, SQLite-Druckverlauf und die lesende Diagnose ab. Separate WSL-Läufe mit echtem Moonraker und simulierten Druckereignissen bestätigten, dass Druckverlauf und Summen bei den Rundläufen von den exakten Ausgangscommits erhalten blieben. Die Gerätetests für die fünf ursprünglichen Startstände vor v31 stehen aus.
 
 Vor künftigen Werkzeug-Releases teste ich den aktuellen verwalteten Update-Ablauf weiterhin an meinem eigenen K1C und dokumentiere den Umfang der Gerätetests. Ich bemühe mich, relevante Änderungen an Moonraker zu prüfen und nötige Werkzeug-Updates so bald wie möglich bereitzustellen.
 

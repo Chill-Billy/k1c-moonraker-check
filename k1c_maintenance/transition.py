@@ -25,7 +25,7 @@ LEGACY_TOOLS = Path("/usr/data/k1c-moonraker-tool/tools")
 PREVIOUS_TOOLS = LEGACY_TOOLS.parent / "v0.2.1" / "tools"
 UPDATED_TOOLS = LEGACY_TOOLS.parent / VERSION_DIRECTORY / "tools"
 INSTALLER_STATE = Path("/usr/data/k1c-moonraker-runtime/recovery/state.json")
-UPDATED_INSTALLER_SHA = "a2ff2d1c19d28d1d7cb0d667be36e9bc757c40c1230b78e5df910275eacf0e41"
+UPDATED_INSTALLER_SHA = "f19279d4fc89ac3fbff940876210e76c01dea935fc8452885aeeb40840ee69fa"
 LEGACY_HASHES = {
     "install.py": "d7658962ae44c08d2b974d19bf8084bc3683de48578e2bcb7ebc29deeb9bdb3b",
     "k1c_install_bundle.py": "d420de113c42afa86bddc5fed499ae34a2f65f7dcae3778ca3ff8683d535331a",
@@ -82,8 +82,8 @@ def _verified_module(name, path, source):
 
 
 def load_installer(tools=None, *, use_recovery=True):
-    """Verify the installer selected for setup, maintenance or package-only diagnosis."""
-    require(use_recovery or tools is not None, "A package is required for diagnosis.")
+    """Verify the installer selected for setup, maintenance or local package inspection."""
+    require(use_recovery or tools is not None, "A package is required for local inspection.")
     record = _installer_record() if use_recovery else None
     if tools is not None and (record is None or record["phase"] == "rolled-back"):
         directory, version = tools, VERSION_DIRECTORY
