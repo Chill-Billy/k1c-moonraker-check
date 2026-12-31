@@ -2,19 +2,19 @@
 
 [Deutsch](README.de.md) · [Assisted setup and maintenance](ASSISTED-SETUP.md) · [Changelog](CHANGELOG.md)
 
-The v0.2.2 package is a local candidate. See [Validation and licensing](#validation-and-licensing) for the scope of the device and WSL tests.
+[Download the stable v0.2.2 installer and its checksum](https://github.com/Chill-Billy/k1c-moonraker-check/releases/tag/v0.2.2).
 
 The installer provides the Python 3.13 runtime, offline wheels and maintenance tools in one ZIP. Setup detects the printer's starting state. You install a prepared update using the **Moonraker** row in Mainsail or Fluidd.
 
 If you use Codex, Claude, ChatGPT or another assistant, give it this README and the [assisted setup guide](ASSISTED-SETUP.md). The assistant can perform the checks and run the approved steps. You confirm changes to the printer and authenticate in your own client when needed.
 
-On a managed K1C, we tested the automatic v39-to-v41 offer in Mainsail and Fluidd, then installed it in Mainsail. Moonraker returned automatically with Klipper ready. For v0.2.0, see the [documented restart issue](CHANGELOG.md#v020).
+On my K1C, v0.2.2 passed direct migration to v41 from the exact original v31, v35 and v39 builds. It also passed adoption of original v41 on the same commit. Rollback preserved the print history in all four cases. The [validation results](#validation-and-licensing) include the five older starting builds tested in WSL.
 
 ## Pillow errors during Moonraker updates
 
 If a Moonraker update on your Creality K1C keeps downloading older Pillow source archives or fails while preparing Pillow metadata, check your starting profile first. On supported Guilouz setups, this installer uses prebuilt offline wheels to avoid building Pillow on the printer.
 
-For a first installation, compare your K1C firmware and exact Moonraker commit with the [supported starting states](#supported-starting-states). The managed v39-to-v41 update was tested on a K1C through Mainsail. See [Validation and licensing](#validation-and-licensing).
+For a first installation, compare your K1C firmware and exact Moonraker commit with the [supported starting states](#supported-starting-states).
 
 ## Install from one ZIP
 
@@ -154,11 +154,11 @@ If an interrupted v41 adoption or direct migration leaves Moonraker stopped, use
 
 ## Validation and licensing
 
-On my K1C, I tested the stock v39 installation, an earlier v35-to-v39 pilot and the managed v39 → v41 → v39 transition. The v0.2.0 Mainsail test exposed a Moonraker restart failure. In v0.2.1, the automatic restart after the Mainsail update and a separate printer reboot both passed. The device tests checked Klipper, package consistency and print history.
-
-On the same K1C, v0.2.2 ran on reconstructed original installations using their exact checkouts, original Python environments and launchers, and a copy of the print database. Original v31, v35 and v39 each migrated directly to v41 and rolled back to the same starting commit. Original v41 adopted the managed runtime and returned to the original environment on the same commit. Print history and totals survived all four round trips. The read-only diagnosis also ran with Moonraker stopped. After the tests, I restored the previous managed v41 setup.
+On my K1C, v0.2.2 ran on reconstructed original installations using their exact checkouts, original Python environments and launchers, and a copy of the print database. Original v31, v35 and v39 each migrated directly to v41 and rolled back to the same starting commit. Original v41 adopted the managed runtime and returned to the original environment on the same commit. Print history and totals survived all four round trips. The read-only diagnosis also ran with Moonraker stopped. After the tests, I restored the previous managed v41 setup.
 
 All 145 installer and maintenance tests passed in Windows Subsystem for Linux (WSL). The five older starting commits, v0.11.0-0, v0.9.3-77, v0.9.3-87, v0.9.3-130 and v0.9.3-140, were tested through v41 and back in WSL using real Moonraker and simulated print events. Print history and totals survived each round trip.
+
+Earlier device tests covered a stock v39 installation, a v35-to-v39 pilot and a managed v39 → v41 → v39 round trip. The v0.2.0 Mainsail test exposed a Moonraker restart failure. With v0.2.1, Mainsail and Fluidd both showed the automatically prepared v41 offer. I applied it in Mainsail and verified the automatic Moonraker restart. A separate printer reboot confirmed that the automatic offer service starts on its own.
 
 Before future tool releases, I will continue to test the current managed update workflow on my own K1C and document the scope of the device tests. I aim to review relevant Moonraker changes and make any necessary tool updates available as soon as I can.
 

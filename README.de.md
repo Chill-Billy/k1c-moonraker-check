@@ -2,19 +2,19 @@
 
 [English](README.md) · [Assistierte Einrichtung und Wartung](ASSISTED-SETUP.md) · [Änderungsverlauf](CHANGELOG.de.md)
 
-Das v0.2.2-Paket ist ein lokaler Testkandidat. Der Umfang der Geräte- und WSL-Tests steht unter [Validierung und Lizenz](#validierung-und-lizenz).
+[Stabilen Installer v0.2.2 und Prüfsummendatei herunterladen](https://github.com/Chill-Billy/k1c-moonraker-check/releases/tag/v0.2.2).
 
 Das Installations-ZIP enthält die Python-3.13-Laufzeit, lokale Wheels und Wartungswerkzeuge. Das Setup erkennt den Ausgangszustand des Druckers. Ein vorbereitetes Update installierst du über die Zeile **Moonraker** in Mainsail oder Fluidd.
 
 Wenn du Codex, Claude, ChatGPT oder einen anderen Assistenten nutzt, gib ihm diese README und die [assistierte Einrichtungsanleitung](ASSISTED-SETUP.md). Der Assistent kann die Prüfungen und freigegebenen Schritte ausführen. Du bestätigst Änderungen am Drucker und meldest dich bei Bedarf selbst in deinem Client an.
 
-Am verwalteten K1C erschien das automatisch vorbereitete Angebot v39 → v41 in Mainsail und Fluidd. Nach dem Einzelupdate in Mainsail startete Moonraker selbständig neu und Klipper war wieder bereit. Für v0.2.0 gilt das [dokumentierte Neustartproblem](CHANGELOG.de.md#v020).
+Mit v0.2.2 habe ich an meinem K1C die direkten Wechsel von den exakten Originalständen v31, v35 und v39 auf v41 geprüft. Bei der Übernahme von originalem v41 blieb der Commit gleich. In allen vier Fällen blieb der Druckverlauf auch nach dem Rückbau erhalten. Die [Testnachweise](#validierung-und-lizenz) umfassen auch die fünf älteren Ausgangsstände, die in WSL getestet wurden.
 
 ## Pillow-Fehler bei Moonraker-Updates
 
 Wenn ein Moonraker-Update auf deinem Creality K1C immer ältere Pillow-Quellarchive lädt oder an den Pillow-Paketmetadaten scheitert, prüfe zuerst deinen Ausgangsstand. Auf unterstützten Guilouz-Installationen verwendet der Installer vorgefertigte Offline-Wheels, sodass Pillow auf dem Drucker nicht gebaut werden muss.
 
-Gleiche für die Erstinstallation die K1C-Firmware und den exakten Moonraker-Commit mit den [unterstützten Ausgangsständen](#unterstützte-ausgangsstände) ab. Das verwaltete Update von v39 auf v41 wurde am K1C über Mainsail getestet. Siehe [Validierung und Lizenz](#validierung-und-lizenz).
+Gleiche für die Erstinstallation die K1C-Firmware und den exakten Moonraker-Commit mit den [unterstützten Ausgangsständen](#unterstützte-ausgangsstände) ab.
 
 ## Aus einem ZIP installieren
 
@@ -154,11 +154,11 @@ Bleibt Moonraker nach einer unterbrochenen Übernahme oder einem Direktwechsel a
 
 ## Validierung und Lizenz
 
-An meinem K1C habe ich die Basisinstallation auf originalem v39, einen früheren Pilotwechsel von v35 auf v39 und den verwalteten Wechsel v39 → v41 → v39 getestet. Beim Mainsail-Test mit v0.2.0 schlug der Moonraker-Neustart fehl. Mit v0.2.1 bestanden der automatische Neustart nach dem Mainsail-Update und ein separater Neustart des Druckers. Die Gerätetests prüften Klipper, Paketkonsistenz und Druckverlauf.
-
-Auf demselben K1C lief v0.2.2 in rekonstruierten Originalinstallationen mit den exakten Checkouts, den ursprünglichen Python-Umgebungen und Startskripten sowie einer Kopie der Druckdatenbank. Originales v31, v35 und v39 wechselten jeweils direkt auf v41 und danach zurück zum jeweiligen Ausgangscommit. Originales v41 übernahm die verwaltete Laufzeit und kehrte auf demselben Commit zur Originalumgebung zurück. Druckverlauf und Summen blieben in allen vier Rundläufen erhalten. Die lesende Diagnose lief auch bei gestopptem Moonraker. Anschließend habe ich die vorherige verwaltete v41-Installation wiederhergestellt.
+An meinem K1C lief v0.2.2 in rekonstruierten Originalinstallationen mit den exakten Checkouts, den ursprünglichen Python-Umgebungen und Startskripten sowie einer Kopie der Druckdatenbank. Originales v31, v35 und v39 wechselten jeweils direkt auf v41 und danach zurück zum jeweiligen Ausgangscommit. Originales v41 übernahm die verwaltete Laufzeit und kehrte auf demselben Commit zur Originalumgebung zurück. Druckverlauf und Summen blieben in allen vier Rundläufen erhalten. Die lesende Diagnose lief auch bei gestopptem Moonraker. Anschließend habe ich die vorherige verwaltete v41-Installation wiederhergestellt.
 
 Alle 145 Tests für Installer und Wartungswerkzeuge bestanden im Windows-Subsystem für Linux (WSL). Die fünf älteren Ausgangscommits v0.11.0-0, v0.9.3-77, v0.9.3-87, v0.9.3-130 und v0.9.3-140 wurden in WSL mit echtem Moonraker und simulierten Druckereignissen über v41 und zurück getestet. Druckverlauf und Summen blieben bei jedem Rundlauf erhalten.
+
+Frühere Gerätetests umfassten die Basisinstallation auf originalem v39, den Pilotwechsel von v35 auf v39 und den verwalteten Wechsel v39 → v41 → v39. Beim Mainsail-Test mit v0.2.0 schlug der Moonraker-Neustart fehl. Mit v0.2.1 zeigten Mainsail und Fluidd das automatisch vorbereitete v41-Angebot an. Ich habe das Update in Mainsail ausgeführt und den automatischen Moonraker-Neustart geprüft. Ein separater Neustart des Druckers bestätigte, dass der Prüfdienst selbständig startet.
 
 Vor künftigen Werkzeug-Releases teste ich den aktuellen verwalteten Update-Ablauf weiterhin an meinem eigenen K1C und dokumentiere den Umfang der Gerätetests. Ich bemühe mich, relevante Änderungen an Moonraker zu prüfen und nötige Werkzeug-Updates so bald wie möglich bereitzustellen.
 
