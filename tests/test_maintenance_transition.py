@@ -89,14 +89,16 @@ class MaintenanceTransitionTests(unittest.TestCase):
         newer = transition_record(V41, DOCS_TARGET, AUTO_PROFILE, "1760000000000000002", older)
         return older, newer
 
-    def stock_fixture(self, record):
+    def stock_fixture(self, record, *, base_commit=None):
         tool = self.maintenance()
         recovery = {"phase": "active", "commit": V39}
+        if base_commit is not None:
+            recovery["base_commit"] = base_commit
         tool._base = Mock(return_value=(BASE_CONFIG, recovery))
         tool._record = Mock(return_value=record)
         tool._backup_config = Mock()
         tool._local_files = Mock(return_value={})
-        tool._checkout = Mock(return_value=record["target"])
+        tool._checkout = Mock(return_value=record["target"] if record else (base_commit or V39))
         tool.rollback_managed = Mock()
         tool.configure_tool = Mock()
         return tool, recovery
@@ -124,22 +126,33 @@ class MaintenanceTransitionTests(unittest.TestCase):
 
     def test_config_pin_must_match_checkout_and_record(self):
         tool = self.maintenance()
-        tool._validate_pin(V39, V39, None)
+        tool._validate_pin(V39, V39, None, {})
         with self.assertRaises(TransitionError):
-            tool._validate_pin(V39, V41, None)
+            tool._validate_pin(V39, V41, None, {})
         record = {"phase": "complete", "target": V41}
-        tool._validate_pin(V41, V41, record)
+        tool._validate_pin(V41, V41, record, {})
         with self.assertRaises(TransitionError):
-            tool._validate_pin(V41, V39, record)
+            tool._validate_pin(V41, V39, record, {})
         with self.assertRaises(TransitionError):
-            tool._validate_pin(V41, V41, dict(record, phase="prepared"))
+            tool._validate_pin(V41, V41, dict(record, phase="prepared"), {})
 
     def test_rollback_pin_comes_from_recorded_source(self):
         tool = self.maintenance()
         record = {"phase": "rolled-back", "source": V41}
-        tool._validate_pin(V41, V41, record)
+        tool._validate_pin(V41, V41, record, {})
         with self.assertRaises(TransitionError):
-            tool._validate_pin(V39, V39, record)
+            tool._validate_pin(V39, V39, record, {})
+
+    def test_direct_v41_can_check_without_a_maintenance_transition(self):
+        tool, recovery = self.stock_fixture(None, base_commit=V41)
+        tool.installer.CONFIG.read_bytes.return_value = render_config(BASE_CONFIG, V41)
+        result = tool.check(V41)
+        self.assertEqual((result["current"], result["pin"], result["decision"]), (V41, V41, "already_current"))
+        tool._record.assert_called_once_with(recovery)
+        with self.assertRaisesRegex(TransitionError, "differ from the recorded profile"):
+            tool._validate_pin(V41, V41, None, {})
+        with self.assertRaisesRegex(TransitionError, "recorded managed base is unsupported"):
+            tool._validate_pin(DOCS_TARGET, DOCS_TARGET, None, {"base_commit": DOCS_TARGET})
 
     def test_prepare_stops_before_writing_for_current_or_unknown_target(self):
         tool = self.maintenance()
@@ -246,6 +259,15 @@ class MaintenanceTransitionTests(unittest.TestCase):
             tool.directory.mkdir(parents=True)
             tool.journal.write_text(json.dumps(newer), encoding="ascii")
             self.assertEqual(tool._record(), newer)
+            self.assertEqual(tool._record({}), newer)
+            with self.assertRaisesRegex(TransitionError, "does not reach the original managed commit"):
+                tool._record({"base_commit": V41})
+
+            direct_chain = dict(newer, previous=None)
+            tool.journal.write_text(json.dumps(direct_chain), encoding="ascii")
+            self.assertEqual(tool._record({"base_commit": V41}), direct_chain)
+            with self.assertRaisesRegex(TransitionError, "does not reach the original managed commit"):
+                tool._record({})
 
             other = dict(older, target=OTHER_TARGET, profile=AUTO_PROFILE)
             broken = dict(newer, previous=other)
@@ -324,6 +346,37 @@ class MaintenanceTransitionTests(unittest.TestCase):
             ("rollback", newer["source"]), ("rollback", older["source"]),
         ])
         tool.installer.rollback.assert_called_once_with(recovery)
+        tool.installer.config_pin.assert_called_once_with(BASE_CONFIG)
+
+    def test_stock_restore_accepts_v41_base_without_a_transition(self):
+        tool, recovery = self.stock_fixture(None, base_commit=V41)
+        tool.installer.CONFIG.read_bytes.return_value = render_config(BASE_CONFIG, V41)
+        tool.restore_stock()
+        tool.rollback_managed.assert_not_called()
+        tool.installer.config_pin.assert_not_called()
+        tool.installer.rollback.assert_called_once_with(recovery)
+
+    def test_stock_restore_uses_v41_as_the_root_of_a_later_transition(self):
+        record = transition_record(V41, DOCS_TARGET, AUTO_PROFILE, "1760000000000000001")
+        tool, recovery = self.stock_fixture(record, base_commit=V41)
+
+        def rollback_to_base(transition):
+            self.assertEqual(transition["source"], V41)
+            tool._checkout.return_value = V41
+            tool.installer.CONFIG.read_bytes.return_value = render_config(BASE_CONFIG, V41)
+
+        tool.rollback_managed.side_effect = rollback_to_base
+        tool.restore_stock()
+        tool.rollback_managed.assert_called_once_with(record)
+        tool.installer.rollback.assert_called_once_with(recovery)
+
+    def test_stock_restore_rejects_noncanonical_final_configuration(self):
+        tool, _ = self.stock_fixture(None, base_commit=V41)
+        tool.installer.CONFIG.read_bytes.side_effect = [render_config(BASE_CONFIG, V41),
+                                                      render_config(BASE_CONFIG, V41) + b"\n"]
+        with self.assertRaisesRegex(TransitionError, "managed section could not be removed safely"):
+            tool.restore_stock()
+        self.assert_no_stock_mutation(tool)
 
 
 if __name__ == "__main__":

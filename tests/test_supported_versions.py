@@ -86,7 +86,7 @@ def git_fixture(head):
 
 
 class LegacyStockVersionsTests(unittest.TestCase):
-    def test_stock_preflight_accepts_v31_v35_and_v39_and_only_pins_v39(self):
+    def test_native_stock_preflight_accepts_v35_and_v39_and_only_pins_v39(self):
         self.assertEqual(legacy.TARGET, V39)
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory).resolve()
@@ -99,7 +99,7 @@ class LegacyStockVersionsTests(unittest.TestCase):
             database.touch()
             launcher = b"#!/bin/sh\n" + legacy.OLD_BLOCK
             service.write_bytes(launcher)
-            for commit in (V31, V35, V39):
+            for commit in (V35, V39):
                 with self.subTest(commit=commit):
                     git = git_fixture(commit)
                     with patch.multiple(
@@ -124,7 +124,7 @@ class LegacyStockVersionsTests(unittest.TestCase):
                     git.assert_any_call("show", V39 + ":" + REQUIREMENTS_PATH)
                     git.assert_called_with("merge-base", "--is-ancestor", commit, V39)
 
-    def test_upstream_rejects_earlier_or_other_stock_commits(self):
+    def test_upstream_rejects_v41_as_an_original_source_and_unreviewed_commits(self):
         for commit in (V41, DOCS_TARGET):
             with self.subTest(commit=commit):
                 git = git_fixture(commit)
@@ -136,7 +136,7 @@ class LegacyStockVersionsTests(unittest.TestCase):
 
 class MaintenanceSourceVersionsTests(unittest.TestCase):
     @contextmanager
-    def fixture(self, head, pin, *, completed_v41=False, stock=False):
+    def fixture(self, head, pin, *, completed_v41=False, stock=False, base_commit=None):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory).resolve()
             recovery = root / "recovery"
@@ -163,7 +163,13 @@ class MaintenanceSourceVersionsTests(unittest.TestCase):
                 WORKER=worker, LIVE=live, VENV=venv, REPO=root / "moonraker", TARGET=V39,
                 InstallError=legacy.InstallError, git=git_fixture(head),
             )
-            installer.read_state.return_value = {"phase": "active", "branch": BRANCH}
+            recovery_state = {"phase": "active", "branch": BRANCH}
+            if base_commit is not None:
+                recovery_state.update({
+                    "commit": V31, "base_commit": base_commit,
+                    "installer_version": "v0.2.2", "migration_verified": True,
+                })
+            installer.read_state.return_value = recovery_state
             installer.launcher_hook.return_value = service.read_bytes()
             installer.command.return_value = b"CPython\n3.13.18\n"
             installer.python_env.return_value = {}
@@ -202,6 +208,13 @@ class MaintenanceSourceVersionsTests(unittest.TestCase):
             with self.assertRaisesRegex(transition.TransitionError, "differ from the recorded profile"):
                 tool.check(V41)
             tool.installer.command.assert_not_called()
+
+    def test_managed_v41_from_a_recorded_direct_install_needs_no_transition_journal(self):
+        with self.fixture(V41, V41, base_commit=V41) as tool:
+            result = tool.check(V41)
+            self.assertEqual((result["current"], result["pin"], result["decision"]),
+                             (V41, V41, "already_current"))
+            self.assertIsNone(tool._record())
 
     def test_managed_v35_must_reach_the_v39_pin_before_maintenance(self):
         with self.fixture(V35, V39) as tool:

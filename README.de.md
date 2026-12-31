@@ -2,7 +2,7 @@
 
 [English](README.md) · [Assistierte Einrichtung und Wartung](ASSISTED-SETUP.md) · [Änderungsverlauf](CHANGELOG.de.md)
 
-Das v0.2.2-Paket ist ein lokaler Testkandidat. Für die zusätzlichen Originalstände stehen die Gerätetests am K1C vor der Veröffentlichung aus.
+Das v0.2.2-Paket ist ein lokaler Testkandidat. Für die vier Direktwechsel auf v41 stehen die Gerätetests am K1C vor der Veröffentlichung aus.
 
 Das Installations-ZIP enthält die Python-3.13-Laufzeit, lokale Wheels und Wartungswerkzeuge. Das Setup erkennt den Ausgangszustand des Druckers. Ein vorbereitetes Update installierst du über die Zeile **Moonraker** in Mainsail oder Fluidd.
 
@@ -42,18 +42,18 @@ Der Installer prüft auf Creality K1C mit Firmware `1.3.3.46`. Eine Originalinst
 
 | Stand vor dem Setup | Aktion des Setups |
 | --- | --- |
-| Original v0.9.3-77, `ccbfd6498941cb4d8b49d192c8dd34feacfbe84a` | Startet das exakte Basisziel v39 mit der gemeinsamen Laufzeit nach Prüfung des SQLite-Layouts. |
-| Original v0.9.3-130, `5b92e52e296d99ce43d1612ae83fb588ae47fc27` | Startet das exakte Basisziel v39 mit der gemeinsamen Laufzeit nach Prüfung des SQLite-Layouts. |
-| Original v0.11.0-0, `985c1d0bbeb90bc057d34a232c9dc3b05e0c6c8d` | Startet das exakte Basisziel v39 mit der gemeinsamen Laufzeit nach Prüfung des SQLite-Layouts. |
-| Original v31, `e0942594efb1c141ba2ff004257f5833aae21e28` | Installiert die verwaltete Laufzeit und führt das exakte Einzelupdate auf das Basisziel v39 aus. |
+| Original v0.9.3-77, `ccbfd6498941cb4d8b49d192c8dd34feacfbe84a` | Wechselt nach Prüfung des SQLite-Layouts mit der gemeinsamen Laufzeit direkt auf den festgelegten v41-Commit. |
+| Original v0.9.3-130, `5b92e52e296d99ce43d1612ae83fb588ae47fc27` | Wechselt nach Prüfung des SQLite-Layouts mit der gemeinsamen Laufzeit direkt auf den festgelegten v41-Commit. |
+| Original v0.11.0-0, `985c1d0bbeb90bc057d34a232c9dc3b05e0c6c8d` | Wechselt nach Prüfung des SQLite-Layouts mit der gemeinsamen Laufzeit direkt auf den festgelegten v41-Commit. |
+| Original v31, `e0942594efb1c141ba2ff004257f5833aae21e28` | Wechselt nach Prüfung des SQLite-Layouts mit der gemeinsamen Laufzeit direkt auf den festgelegten v41-Commit. |
 | Original v35, `43264ce144209740d7e6c6968f52f42cfacd74e6` | Installiert die verwaltete Laufzeit und führt das exakte Einzelupdate auf das Basisziel v39 aus. |
 | Original v39, `44c800f5b01becb9d98e45ce5defc83baa16139f` | Installiert die verwaltete Laufzeit auf v39. |
 | Verwaltetes v31 oder v35 mit ursprünglichem v39-Pin und passendem Wiederherstellungseintrag | Schließt das erste Update ab, sofern kein früherer Aufruf aussteht. |
 | Unterstütztes aktives verwaltetes v39 (Commit oben) oder v41 (`c390c46f04149ca5960b5bc40f4576573e1b0e66`) | Verwendet die geprüfte verwaltete Laufzeit und ihren Wiederherstellungsstand weiter. |
 
-Die drei Direktwechsel verwenden dieselbe Laufzeit und dieselben Wheels wie der v31-Pfad. Der alte Checkout und seine Python-Umgebung bleiben für die Wiederherstellung verfügbar. Die verwaltete Laufzeit startet mit v39. Voraussetzung sind die geprüften SQLite-Tabellen für Druckverlauf und Summen. Eine reine LMDB-Datenbank, ein abweichendes Schema oder ein Fork braucht eine eigene Migrationsprüfung.
+Die vier Direktwechsel verwenden die Laufzeit und Wheels aus demselben ZIP. `install` wechselt auf den oben genannten exakten v41-Commit und startet die verwaltete Laufzeit. Nach dem Setup `check` erneut ausführen und `current` mit diesem Commit abgleichen. Der ursprüngliche Checkout-Stand und die Python-Umgebung bleiben für die Wiederherstellung verfügbar. Voraussetzung sind die geprüften SQLite-Tabellen für Druckverlauf und Summen. Eine reine LMDB-Datenbank, ein abweichendes Schema oder ein Fork braucht eine eigene Migrationsprüfung.
 
-Fehlt bei einer passenden Originalinstallation der exakte v39-Commit lokal, prüft `check` die Offline-Dateien und meldet `target_fetch_required`. Nach dem Aufruf von `install` lädt das Setup genau diesen Commit per HTTPS aus dem offiziellen Moonraker-Repository und prüft dann das vollständige Profil. `strategy: direct_to_v39` bezeichnet den Direktwechsel.
+Fehlt bei einer passenden Originalinstallation der exakte Ziel-Commit lokal, prüft `check` die Offline-Dateien und meldet `target_fetch_required` mit dem Ziel des erkannten Ausgangsstands. Bei `install` ruft das Setup genau diesen Commit per HTTPS aus dem offiziellen Moonraker-Repository ab und prüft das vollständige Profil. `strategy: direct_to_v41` bezeichnet die vier Direktwechsel.
 
 Das Setup registriert die separate Werkzeugzeile `k1c_moonraker_check`. Für die Registrierung und Quellcode-Updates muss der Drucker die offiziellen öffentlichen Repositories erreichen können. Meldet das Setup `status: prepared` und `gui_ready: true`, das exakte `target` in Mainsail unter **Maschine → Update-Manager** oder im Update-Manager von Fluidd prüfen. Nur die Zeile **Moonraker** aktualisieren und nach der Wiederverbindung `verify` ausführen. Meldet das Setup, dass es auf ein Profil wartet, bleibt der aktuelle Moonraker-Pin aktiv.
 
@@ -136,6 +136,8 @@ Bleibt Moonraker nach einem unterbrochenen Direktwechsel gestoppt, den Basisinst
 
 Am K1C wurden die Basisinstallation auf originalem v39, ein früherer Pilotwechsel von v35 auf v39 und der verwaltete Wechsel v39 → v41 → v39 geprüft. Die Gerätetests kontrollierten Klipper, Paketkonsistenz und Druckverlauf. Mainsail und Fluidd zeigten getrennte Zeilen für Werkzeug und Moonraker. Lokale Tests decken den gemeinsamen Setup-Ablauf für die unterstützten Ausgangsstände und Abbruchfälle ab.
 
-Ich bemühe mich, relevante Änderungen an Moonraker zu prüfen und nötige Werkzeug-Updates so bald wie möglich bereitzustellen. Vor der Veröffentlichung einer neuen Werkzeugversion teste ich den unterstützten Update-Ablauf auf meinem eigenen K1C.
+Alle vier Direktwechsel haben die Prüfungen für Installation, Rückbau und SQLite-Druckverlauf bestanden. Die Gerätetests für diese Direktwechsel stehen aus.
+
+Ich bemühe mich, relevante Änderungen an Moonraker zu prüfen und nötige Werkzeug-Updates so bald wie möglich bereitzustellen.
 
 Für den Installer gilt die [MIT-Lizenz](LICENSE). Die mitgelieferten Komponenten haben eigene Lizenzen. Das separate Archiv `k1c-moonraker-installer-corresponding-source.tar.gz` enthält die zugehörigen Drittquellen und Build-Änderungen. Für das Setup das Installer-ZIP verwenden.

@@ -2,7 +2,7 @@
 
 [Deutsch](README.de.md) · [Assisted setup and maintenance](ASSISTED-SETUP.md) · [Changelog](CHANGELOG.md)
 
-The v0.2.2 package is a local candidate. The additional stock migrations below still require K1C acceptance tests before release.
+The v0.2.2 package is a local candidate. The four direct migrations to v41 still require K1C acceptance tests before release.
 
 The installer provides the Python 3.13 runtime, offline wheels and maintenance tools in one ZIP. Setup detects the printer's starting state. You install a prepared update using the **Moonraker** row in Mainsail or Fluidd.
 
@@ -42,18 +42,18 @@ The installer checks for a Creality K1C on firmware `1.3.3.46`. An original inst
 
 | State before setup | Setup action |
 | --- | --- |
-| Original v0.9.3-77, `ccbfd6498941cb4d8b49d192c8dd34feacfbe84a` | Starts the exact v39 base with the shared runtime after validating the existing SQLite layout. |
-| Original v0.9.3-130, `5b92e52e296d99ce43d1612ae83fb588ae47fc27` | Starts the exact v39 base with the shared runtime after validating the existing SQLite layout. |
-| Original v0.11.0-0, `985c1d0bbeb90bc057d34a232c9dc3b05e0c6c8d` | Starts the exact v39 base with the shared runtime after validating the existing SQLite layout. |
-| Original v31, `e0942594efb1c141ba2ff004257f5833aae21e28` | Installs the managed runtime and performs the exact single update to the base target v39. |
+| Original v0.9.3-77, `ccbfd6498941cb4d8b49d192c8dd34feacfbe84a` | Migrates directly to the pinned v41 with the shared runtime after validating the SQLite layout. |
+| Original v0.9.3-130, `5b92e52e296d99ce43d1612ae83fb588ae47fc27` | Migrates directly to the pinned v41 with the shared runtime after validating the SQLite layout. |
+| Original v0.11.0-0, `985c1d0bbeb90bc057d34a232c9dc3b05e0c6c8d` | Migrates directly to the pinned v41 with the shared runtime after validating the SQLite layout. |
+| Original v31, `e0942594efb1c141ba2ff004257f5833aae21e28` | Migrates directly to the pinned v41 with the shared runtime after validating the SQLite layout. |
 | Original v35, `43264ce144209740d7e6c6968f52f42cfacd74e6` | Installs the managed runtime and performs the exact single update to the base target v39. |
 | Original v39, `44c800f5b01becb9d98e45ce5defc83baa16139f` | Installs the managed runtime on v39. |
 | Managed v31 or v35 with the original v39 pin and matching recovery record | Finishes the initial update if no earlier request is pending. |
 | Supported active managed v39 (commit above) or v41 (`c390c46f04149ca5960b5bc40f4576573e1b0e66`) | Reuses the verified managed runtime and its recovery state. |
 
-The three direct migrations use the same runtime and wheels as the v31 path. They keep the old checkout and its Python environment available for recovery and start the managed runtime on v39. They require the reviewed SQLite history and totals tables. An LMDB-only database, a differing schema or a fork needs its own migration review.
+The four direct migrations use the runtime and wheels from the same ZIP. `install` switches to the exact v41 commit shown above and starts the managed runtime. After setup, run `check` again and compare `current` with that commit. The original checkout state and Python environment remain available for recovery. The direct migration requires the reviewed SQLite history and totals tables. An LMDB-only database, a differing schema or a fork needs its own migration review.
 
-If the exact v39 commit is missing locally on a supported original installation, `check` verifies the offline assets and reports `target_fetch_required`. After you run `install`, setup fetches that exact commit over HTTPS from the official Moonraker repository and then checks the full profile. `strategy: direct_to_v39` identifies the direct migration route.
+If the exact target commit is missing from a supported original installation, `check` verifies the offline assets and reports `target_fetch_required` with the target for that starting state. On `install`, setup fetches that exact commit over HTTPS from the official Moonraker repository and checks the full profile. `strategy: direct_to_v41` identifies the four direct migrations.
 
 Setup registers the separate `k1c_moonraker_check` tool row. The printer needs network access to the official public repositories for registration and source updates. When setup reports `status: prepared` and `gui_ready: true`, check its exact `target` in Mainsail under **Machine → Update Manager**, or in Fluidd's Update Manager. Update only the **Moonraker** row and run `verify` after reconnecting. If setup reports that it is waiting for a profile, the current Moonraker pin remains active.
 
@@ -136,6 +136,8 @@ If an interrupted direct migration leaves Moonraker stopped, run the installed b
 
 The base installation on stock v39, an earlier v35-to-v39 pilot, and the managed v39 → v41 → v39 transition were tested on a Creality K1C. Those device tests checked Klipper, package consistency and print history. Mainsail and Fluidd showed the separate tool and Moonraker rows. Local tests also cover the combined setup flow for supported starting states and failure cases.
 
-I aim to review relevant Moonraker changes and make any necessary tool updates available as soon as I can. Before releasing a new version of the tool, I test the supported update workflow on my own K1C.
+All four direct migrations passed the installer, rollback and SQLite print history checks. K1C acceptance tests for these direct migrations are pending.
+
+I aim to review relevant Moonraker changes and make any necessary tool updates available as soon as I can.
 
 The installer is available under the [MIT license](LICENSE). The bundled components have their own licenses. The separate `k1c-moonraker-installer-corresponding-source.tar.gz` archive contains the corresponding third-party sources and build changes. Use the installer ZIP for setup.

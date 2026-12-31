@@ -31,8 +31,8 @@ class UnifiedSetupTests(unittest.TestCase):
         root = Path("fixture")
         self.installer = Mock(
             DATA=root, RECOVERY=root / "recovery", VENV=root / "managed-venv",
-            OLD=V35, INITIAL_SOURCES=(V31, V35), DIRECT_SOURCES={},
-            TARGET=V39, InstallError=FixtureInstallError,
+            OLD=V35, INITIAL_SOURCES=(V31, V35), DIRECT_SOURCES={V31: ("req", "sys")},
+            TARGET=V39, DIRECT_TARGET=V41, InstallError=FixtureInstallError,
         )
         self.installer.__file__ = str(root / "tools/install.py")
         self.installer.BASE.is_symlink.return_value = False
@@ -134,7 +134,7 @@ class UnifiedSetupTests(unittest.TestCase):
         self.m._checkout = Mock(return_value=current)
         self.m._loaded = Mock()
 
-    def missing_target(self, *, source=V35, rewritten=False, fetch_error=False):
+    def missing_target(self, *, source=V35, target=V39, rewritten=False, fetch_error=False):
         i = self.installer
         i.REPO = Path("fixture/moonraker")
         i.LIVE = MagicMock(is_dir=Mock(return_value=True))
@@ -153,7 +153,7 @@ class UnifiedSetupTests(unittest.TestCase):
         events = []
 
         def git(*args):
-            if args == ("cat-file", "-e", V39 + "^{commit}"):
+            if args == ("cat-file", "-e", target + "^{commit}"):
                 if "fetch" not in events or fetch_error:
                     raise FixtureInstallError("The target object is missing.")
                 return b""
@@ -172,7 +172,7 @@ class UnifiedSetupTests(unittest.TestCase):
             if "--get-url" in args:
                 self.assertEqual(args, ["git", "-C", i.REPO, "ls-remote", "--get-url", MOONRAKER_ORIGIN])
                 return ("https://unsupported.invalid/source" if rewritten else MOONRAKER_ORIGIN).encode()
-            self.assertEqual(args[-5:], ["fetch", "--no-tags", "--no-recurse-submodules", MOONRAKER_ORIGIN, V39])
+            self.assertEqual(args[-5:], ["fetch", "--no-tags", "--no-recurse-submodules", MOONRAKER_ORIGIN, target])
             self.assertIn("http.sslVerify=true", args)
             self.assertIn("http.followRedirects=false", args)
             self.assertEqual(options["timeout"], 100)
@@ -288,10 +288,46 @@ class UnifiedSetupTests(unittest.TestCase):
         self.installer.install.assert_not_called()
 
     def test_fetch_of_exact_v39_precedes_full_legacy_check_and_any_setup_writes(self):
-        events = self.missing_target(source=V31)
+        events = self.missing_target()
         with self.assertRaisesRegex(FixtureInstallError, "legacy installer entry"):
             self.setup.install()
         self.assertEqual(events, ["legacy preflight", "bundle", "fetch", "legacy preflight", "provision", "legacy install"])
+
+    def test_direct_check_requires_exact_v41_and_validates_history_before_fetch(self):
+        events = self.missing_target(source=V31, target=V41)
+        result = self.setup.check()
+        self.assertEqual((result["status"], result["current"], result["target"], result["strategy"]),
+                         ("target_fetch_required", V31, V41, "direct_to_v41"))
+        self.installer.verify_source.assert_called_once_with(V31)
+        self.installer.migration_history.assert_called_once_with(self.installer.DATABASE)
+        self.assertEqual(events, ["legacy preflight", "bundle"])
+        self.installer.migration_history.side_effect = FixtureInstallError("Unsupported database.")
+        with self.assertRaisesRegex(FixtureInstallError, "Unsupported database"):
+            self.setup.install()
+        self.assertNotIn("fetch", events)
+        self.provision.assert_not_called()
+        self.installer.install.assert_not_called()
+
+    def test_direct_fetch_rechecks_stock_before_provisioning(self):
+        events = self.missing_target(source=V31, target=V41)
+        with self.assertRaisesRegex(FixtureInstallError, "legacy installer entry"):
+            self.setup.install()
+        self.assertEqual(events, ["legacy preflight", "bundle", "fetch", "legacy preflight", "provision", "legacy install"])
+
+    def test_direct_install_registers_managed_v41_without_a_v39_update(self):
+        managed = self.state("managed", V41, V41, tool=False)
+        registered = self.state("managed", V41, V41)
+        self.setup._snapshot = Mock(side_effect=[DeviceState("stock", V31), managed, registered])
+        self.setup._idle_status = Mock()
+        self.setup._finish_initial = Mock()
+        self.setup._stage_next = Mock(return_value=registered.report())
+        self.m.configure_tool = Mock()
+        result = self.setup.install()
+        self.assertEqual((result["current"], result["pin"]), (V41, V41))
+        self.installer.install.assert_called_once_with(self.setup.bundle)
+        self.setup._finish_initial.assert_not_called()
+        self.m.configure_tool.assert_called_once_with(True)
+        self.setup._stage_next.assert_called_once_with(registered)
 
     def test_managed_base_skips_install_and_unknown_target_keeps_its_pin(self):
         state = self.state("managed", current=V41, pin=V41)

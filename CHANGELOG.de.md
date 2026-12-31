@@ -4,8 +4,8 @@
 
 ## v0.2.2 (unveröffentlicht)
 
-- Original-v31 prüfen und mit der vorhandenen Laufzeit das exakte Basisupdate auf v39 ausführen.
-- Direktwechsel für die geprüften Commits v0.11.0-0, v0.9.3-77 und v0.9.3-130 mit passendem Guilouz- und SQLite-Layout ergänzt. Alle drei starten v39 mit demselben Offline-Paket, behalten die Originalumgebung als Rückweg und prüfen Druckverlauf und Summen.
+- Direktwechsel auf den exakten v41-Commit für die vier geprüften Original-Commits v31, v0.11.0-0, v0.9.3-77 und v0.9.3-130 ergänzt. Alle vier nutzen dieselbe Offline-Laufzeit und dieselben Pakete, behalten die Originalumgebung für den Rückbau und prüfen Druckverlauf und Summen.
+- Die installierte Basis im Wiederherstellungsjournal festhalten, damit direkte v41-Installationen und bestehende verwaltete v39-Installationen ihren jeweiligen Rückweg behalten.
 - Frühere Wiederherstellungswerkzeuge erhalten und den neuen Installer samt Prüfdienst in einem eigenen Versionsverzeichnis ablegen. Lokale Installer- und SQLite-Tests bestanden. Gerätetests für die zusätzlichen Pfade stehen aus.
 
 ## v0.2.1 (30.12.2026)

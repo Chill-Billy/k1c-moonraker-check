@@ -75,6 +75,7 @@ class Setup:
             and set(row) == {"source", "target", "phase", "config", "history", "local_files", "backup_id", "pid"}
             and row["source"] in self.initial_sources
             and (row["source"], row["target"]) == (recovery["commit"], i.TARGET)
+            and recovery.get("base_commit", i.TARGET) == i.TARGET
             and row["phase"] in ("requested", "complete")
             and all(isinstance(row[name], str) and re.fullmatch(r"[a-f0-9]{64}", row[name])
                     for name in ("config", "history"))
@@ -129,8 +130,12 @@ class Setup:
         require(url.decode("ascii").strip() == MOONRAKER_ORIGIN,
                 "Git rewrites the official Moonraker URL.")
 
-    def _stock_without_target(self, source):
-        """Check the supported stock source while the pinned v39 object is missing."""
+    def _stock_target(self, source):
+        i = self.installer
+        return i.DIRECT_TARGET if source in self.direct_sources else i.TARGET
+
+    def _stock_without_target(self, source, target):
+        """Check the stock source while its exact target object is missing."""
         i = self.installer
         i.installed_firmware()
         if i.BASE.exists():
@@ -166,7 +171,7 @@ class Setup:
         require(machine.get("provider") == "supervisord_cli", "The configured supervisor shim is unsupported.")
         i.launcher_hook(i.SERVICE.read_bytes())
         config = i.base_config(i.CONFIG.read_bytes())
-        render_config(config, i.TARGET, register_tool=True)
+        render_config(config, target, register_tool=True)
         return DeviceState("target_fetch_required", source)
 
     def _stock(self):
@@ -180,22 +185,24 @@ class Setup:
                 raise error from None
             if source not in (*self.initial_sources, *self.direct_sources):
                 raise error
+            target = self._stock_target(source)
             try:
-                i.git("cat-file", "-e", i.TARGET + "^{commit}")
+                i.git("cat-file", "-e", target + "^{commit}")
             except i.InstallError:
-                return self._stock_without_target(source)
+                return self._stock_without_target(source, target)
             raise error
-        render_config(config, i.TARGET, register_tool=True)
+        render_config(config, self._stock_target(details["commit"]), register_tool=True)
         return DeviceState("stock", details["commit"])
 
     def _fetch_initial_target(self, source):
         i = self.installer
+        target = self._stock_target(source)
         self._official_fetch_url()
         i.command(["git", "-C", i.REPO, "-c", "http.sslVerify=true",
                    "-c", "http." + MOONRAKER_ORIGIN + ".sslVerify=true",
                    "-c", "http.followRedirects=false", "-c", "credential.helper=",
-                   "fetch", "--no-tags", "--no-recurse-submodules", MOONRAKER_ORIGIN, i.TARGET],
-                  "Fetch the exact initial Moonraker v39 commit", timeout=100, env=self._fetch_environment())
+                   "fetch", "--no-tags", "--no-recurse-submodules", MOONRAKER_ORIGIN, target],
+                  "Fetch the exact initial Moonraker commit", timeout=100, env=self._fetch_environment())
         state = self._stock()
         require(state.kind == "stock" and state.current == source,
                 "The source checkout or pinned initial target changed during fetch.")
@@ -213,7 +220,7 @@ class Setup:
         base, recovery = m._base()
         source = m._checkout(recovery)
         pin, tool = read_managed_config(base, i.CONFIG.read_bytes())
-        record = m._record()
+        record = m._record(recovery)
         initial = self._initial_record(recovery)
         kind = "managed"
         if source in self.initial_sources:
@@ -221,7 +228,8 @@ class Setup:
             require(source == recovery["commit"] and pin == i.TARGET and not tool
                     and (initial is None or initial["phase"] == "requested"),
                     "The managed checkout requires the original v39 pin and recovery layout.")
-            require(i.upstream() == (source, recovery["branch"]),
+            checkout = self._initial_checkout(source)
+            require(checkout == (source, recovery["branch"]),
                     "The initial Moonraker checkout or dependencies differ from the legacy profile.")
             kind = "initial_pending" if initial else "initial"
         elif initial and initial["phase"] == "requested":
@@ -236,7 +244,7 @@ class Setup:
             else:
                 kind = "transition_pending"
         else:
-            m._validate_pin(source, pin, record)
+            m._validate_pin(source, pin, record, recovery)
 
         state = DeviceState(kind, source, pin, tool, base, recovery, record, initial)
         if kind in ("prepared", "verify_pending"):
@@ -252,11 +260,11 @@ class Setup:
         if state.kind in ("stock", "target_fetch_required"):
             assets = self.verify_bundle()
             if state.current in self.direct_sources:
-                action = ("Run setup install online to fetch and verify v39 before migrating."
+                action = ("Run setup install online to fetch and verify v41 before migrating."
                           if state.kind == "target_fetch_required" else
-                          "Run setup install to start v39 with the managed runtime and keep the stock recovery.")
-                return state.report(target=self.installer.TARGET, unpacked_bytes=assets["unpacked_bytes"],
-                                    strategy="direct_to_v39", next_action=action)
+                          "Run setup install to start v41 with the managed runtime and keep the stock recovery.")
+                return state.report(target=self._stock_target(state.current), unpacked_bytes=assets["unpacked_bytes"],
+                                    strategy="direct_to_v41", next_action=action)
             if state.kind == "target_fetch_required":
                 return state.report(target=self.installer.TARGET, unpacked_bytes=assets["unpacked_bytes"],
                                     next_action="Run setup install online to fetch and verify the exact v39 commit.")
@@ -279,6 +287,12 @@ class Setup:
     def _local_snapshot(self):
         # Match the arrays produced when legacy's path tuples enter the journal.
         return {name: list(value) for name, value in self.installer.local_files().items()}
+
+    def _initial_checkout(self, source):
+        i = self.installer
+        if source in self.direct_sources:
+            return i.upstream(i.TARGET)
+        return i.upstream()
 
     def _complete_initial(self, state):
         i = self.installer
@@ -317,7 +331,7 @@ class Setup:
         require(self._idle_status(state, target=i.TARGET)[:2] == before[:2]
                 and i.CONFIG.read_bytes() == config and i.history() == history
                 and self._local_snapshot() == local_files
-                and i.upstream() == (state.current, state.recovery["branch"]),
+                and self._initial_checkout(state.current) == (state.current, state.recovery["branch"]),
                 "The initial update checks changed before the request.")
         journal = {
             "source": state.current, "target": i.TARGET, "config": digest(config), "history": history,

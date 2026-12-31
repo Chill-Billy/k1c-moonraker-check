@@ -25,13 +25,14 @@ LEGACY_TOOLS = Path("/usr/data/k1c-moonraker-tool/tools")
 PREVIOUS_TOOLS = LEGACY_TOOLS.parent / "v0.2.1" / "tools"
 UPDATED_TOOLS = LEGACY_TOOLS.parent / VERSION_DIRECTORY / "tools"
 INSTALLER_STATE = Path("/usr/data/k1c-moonraker-runtime/recovery/state.json")
-UPDATED_INSTALLER_SHA = "9022630132f1333399c406afcea23fa08a6620db66f87e3b8081ff0f61a02442"
+UPDATED_INSTALLER_SHA = "d3b525b70957bf1047b40035db8f2324935733f9b167aea4162680cd3b675787"
 LEGACY_HASHES = {
     "install.py": "d7658962ae44c08d2b974d19bf8084bc3683de48578e2bcb7ebc29deeb9bdb3b",
     "k1c_install_bundle.py": "d420de113c42afa86bddc5fed499ae34a2f65f7dcae3778ca3ff8683d535331a",
     "restart_moonraker.py": "96c2174060d21bffc3f685113d139309cd03f24bc856690a11d3288004848a2a",
 }
 MOONRAKER_ORIGIN = "https://github.com/Arksine/moonraker.git"
+V41_BASE_COMMIT = "c390c46f04149ca5960b5bc40f4576573e1b0e66"
 TOOL_CHECKOUT = Path(TOOL_PATH)
 COMMIT = re.compile(r"[a-f0-9]{40}")
 ACTIVE_PHASES = {"configuring", "prepared", "updating", "complete", "rolling-back"}
@@ -216,6 +217,11 @@ class Maintenance:
                 "The Moonraker checkout differs from the original profile.")
         return source
 
+    def _base_commit(self, recovery):
+        commit = recovery.get("base_commit", self.installer.TARGET)
+        require(commit in (self.installer.TARGET, V41_BASE_COMMIT), "The recorded managed base is unsupported.")
+        return commit
+
     def _local_files(self, target):
         i = self.installer
         status = i.git("status", "--porcelain=v1", "--untracked-files=all", "-z")
@@ -328,7 +334,7 @@ class Maintenance:
         base, recovery = self._base()
         source = self._checkout(recovery)
         pin, tool = read_managed_config(base, self.installer.CONFIG.read_bytes())
-        self._validate_pin(source, pin, self._record())
+        self._validate_pin(source, pin, self._record(recovery), recovery)
         official_tip = self._latest() if target is None else None
         if target is None:
             target = official_tip
@@ -336,16 +342,16 @@ class Maintenance:
         return {"current": source, "target": target, "pin": pin, "tool_entry": tool, "decision": decision,
                 "profile": profile, "reasons": list(reasons)}
 
-    def _record(self):
+    def _record(self, recovery=None):
         if not self.journal.exists():
             return None
         require(self.journal.is_file() and self.journal.resolve() == self.journal,
                 "The maintenance record path is unexpected.")
         row = json.loads(self.journal.read_text(encoding="ascii"))
-        self._validate_chain(row)
+        self._validate_chain(row, recovery)
         return row
 
-    def _validate_chain(self, row):
+    def _validate_chain(self, row, recovery=None):
         used = set()
         child = None
         while row is not None:
@@ -366,6 +372,9 @@ class Maintenance:
             used.add(row["backup_id"])
             child, row = row, row.get("previous")
         require(child is not None, "The maintenance record is empty.")
+        if recovery is not None:
+            require(child["source"] == self._base_commit(recovery),
+                    "The recovery chain does not reach the original managed commit.")
 
     def _save(self, record, phase):
         updated = dict(record, phase=phase)
@@ -422,10 +431,10 @@ class Maintenance:
         require(("update_manager " + TOOL_NAME in config) == tool,
                 "The expected update manager entry was not loaded.")
 
-    def _validate_pin(self, source, pin, previous):
+    def _validate_pin(self, source, pin, previous, recovery):
         require(previous is None or previous["phase"] in {"complete", "rolled-back"},
                 "An earlier transition is pending. Finish or roll it back first.")
-        expected = self.installer.TARGET
+        expected = self._base_commit(recovery)
         if previous is not None:
             expected = previous["target"] if previous["phase"] == "complete" else previous["source"]
         require(pin == expected == source,
@@ -434,11 +443,11 @@ class Maintenance:
     def prepare(self, target, tool_entry, *, announce=True):
         i = self.installer
         base, recovery = self._base()
-        previous = self._record()
+        previous = self._record(recovery)
         source = self._checkout(recovery)
         before = i.CONFIG.read_bytes()
         pin, had_tool = read_managed_config(base, before)
-        self._validate_pin(source, pin, previous)
+        self._validate_pin(source, pin, previous, recovery)
         official_tip = self._latest() if target is None else None
         if target is None:
             target = official_tip
@@ -486,7 +495,7 @@ class Maintenance:
         source = self._checkout(recovery)
         before = i.CONFIG.read_bytes()
         pin, registered = read_managed_config(base, before)
-        self._validate_pin(source, pin, self._record())
+        self._validate_pin(source, pin, self._record(recovery), recovery)
         if enabled:
             i.idle()
             self._tool_checkout()
@@ -552,7 +561,7 @@ class Maintenance:
     def apply(self):
         i = self.installer
         base, recovery = self._base()
-        record = self._record()
+        record = self._record(recovery)
         require(record is not None and record["phase"] == "prepared", "Prepare an exact update first.")
         self._validate_active(base, record)
         require(self._checkout(recovery) == record["source"], "The running source changed. Use verify if already updated.")
@@ -592,7 +601,7 @@ class Maintenance:
     def verify(self, *, announce=True):
         i = self.installer
         base, recovery = self._base()
-        record = self._record()
+        record = self._record(recovery)
         require(record is not None and record["phase"] in {"prepared", "updating", "complete"},
                 "There is no prepared maintenance update to verify.")
         registered = self._validate_active(base, record)
@@ -620,7 +629,7 @@ class Maintenance:
         i = self.installer
         base, recovery = self._base()
         if record is None:
-            record = self._record()
+            record = self._record(recovery)
         require(record is not None and record["phase"] in ACTIVE_PHASES, "No managed transition to roll back.")
         original = self._backup_config(record, base)
         with i.device_lock(i.RESTART_LOCK):
@@ -657,13 +666,14 @@ class Maintenance:
         i = self.installer
         stop_automatic(i)
         base, recovery = self._base()
-        record = self._record()
+        base_commit = self._base_commit(recovery)
+        record = self._record(recovery)
         chain = []
         while record is not None:
             if record["phase"] in ACTIVE_PHASES:
                 chain.append(record)
             record = record.get("previous")
-        require(not chain or chain[-1]["source"] == i.TARGET,
+        require(not chain or chain[-1]["source"] == base_commit,
                 "The recovery chain does not reach the original managed commit.")
         for transition in chain:
             self._backup_config(transition, base)
@@ -672,11 +682,12 @@ class Maintenance:
         for transition in chain:
             self.rollback_managed(transition)
         pin, tool = read_managed_config(base, i.CONFIG.read_bytes())
-        require(pin == self._checkout(recovery) == i.TARGET,
-                "Restore the original managed v39 profile before returning to stock.")
+        require(pin == self._checkout(recovery) == base_commit,
+                "Restore the recorded managed base before returning to stock.")
         if tool:
             self.configure_tool(False)
-        require(i.CONFIG.read_bytes() == i.config_pin(base), "The managed section could not be removed safely.")
+        expected = i.config_pin(base) if base_commit == i.TARGET else render_config(base, base_commit)
+        require(i.CONFIG.read_bytes() == expected, "The managed section could not be removed safely.")
         i.rollback(recovery)
 
 

@@ -9,6 +9,7 @@ import unittest
 from contextlib import ExitStack, closing
 from unittest.mock import Mock, patch
 
+from k1c_maintenance.managed_config import read_managed_config
 from k1c_maintenance.setup import Setup
 from k1c_maintenance.transition import MOONRAKER_ORIGIN
 
@@ -17,6 +18,8 @@ with patch.object(sys, "path", [str(Path(__file__).resolve().parents[1] / "tools
 
 
 V31 = "e0942594efb1c141ba2ff004257f5833aae21e28"
+V35 = "43264ce144209740d7e6c6968f52f42cfacd74e6"
+V41 = "c390c46f04149ca5960b5bc40f4576573e1b0e66"
 V0 = "985c1d0bbeb90bc057d34a232c9dc3b05e0c6c8d"
 V093_77 = "ccbfd6498941cb4d8b49d192c8dd34feacfbe84a"
 V093_130 = "5b92e52e296d99ce43d1612ae83fb588ae47fc27"
@@ -89,10 +92,12 @@ class StockInstallationTests(unittest.TestCase):
         self.append_job("before.gcode")
 
         self.contexts = contexts
-        self.source = self.head = V31
+        self.source = self.head = V35
+        self.target = install.TARGET
         self.manifests = {
-            V31: (REQUIREMENTS, SYSTEM_REQUIREMENTS),
+            V35: (REQUIREMENTS, SYSTEM_REQUIREMENTS),
             install.TARGET: (REQUIREMENTS, SYSTEM_REQUIREMENTS),
+            V41: (REQUIREMENTS, SYSTEM_REQUIREMENTS),
         }
         self.fail_target_start = False
         self.job_written_on_failed_start = None
@@ -133,11 +138,16 @@ class StockInstallationTests(unittest.TestCase):
 
     def prepare_direct_source(self, source):
         self.source = self.head = source
-        self.manifests[source] = (b"pillow<=11.1.0\n", b'{"debian":["fixture-old-package"]}')
-        self.contexts.enter_context(patch.multiple(
-            install,
-            DIRECT_SOURCES={source: tuple(hashlib.sha256(data).hexdigest() for data in self.manifests[source])},
-            SYSTEM_REQUIREMENTS_SHA=hashlib.sha256(SYSTEM_REQUIREMENTS).hexdigest(),
+        self.target = V41
+        self.manifests[source] = (
+            self.manifests[V41] if source == V31
+            else (b"pillow<=11.1.0\n", b'{"debian":["fixture-old-package"]}')
+        )
+        self.assertIn(source, install.DIRECT_SOURCES)
+        hashes = tuple(hashlib.sha256(data).hexdigest() for data in self.manifests[source])
+        self.contexts.enter_context(patch.dict(install.DIRECT_SOURCES, {source: hashes}))
+        self.contexts.enter_context(patch.object(
+            install, "SYSTEM_REQUIREMENTS_SHA", hashlib.sha256(SYSTEM_REQUIREMENTS).hexdigest(),
         ))
 
     def stage(self, _paths):
@@ -160,13 +170,13 @@ class StockInstallationTests(unittest.TestCase):
             member = (install.BUILTIN_REQUIREMENTS, "scripts/system-dependencies.json").index(path)
             return self.manifests[commit][member]
         if args[:2] == ("merge-base", "--is-ancestor"):
-            self.assertIn(args[2], (self.source, install.TARGET))
-            self.assertEqual(args[3], install.TARGET)
+            self.assertIn(args[2], (self.source, self.target))
+            self.assertEqual(args[3], self.target)
             return b""
         if args == ("status", "--porcelain=v1", "--untracked-files=all", "-z"):
             return b""
         if args[:4] == ("ls-tree", "-r", "--name-only", "-z"):
-            self.assertIn(args[4], (self.source, install.TARGET))
+            self.assertIn(args[4], (self.source, self.target))
             return b""
         self.fail(f"Unexpected Git fixture call: {args!r}")
 
@@ -180,7 +190,7 @@ class StockInstallationTests(unittest.TestCase):
         self.assertIsNone(self.process())
         self.assertEqual(self.head, commit)
         self.assertTrue(python.is_file())
-        if self.fail_target_start and commit == install.TARGET:
+        if self.fail_target_start and commit == self.target:
             if self.job_written_on_failed_start:
                 self.append_job(self.job_written_on_failed_start)
             raise install.InstallError("Fixture target unable to start.")
@@ -195,8 +205,10 @@ class StockInstallationTests(unittest.TestCase):
                     "klippy_state": "ready", "components": ["machine"], "failed_components": []}
         if endpoint == "/server/config":
             config = {"machine": {"provider": "supervisord_cli"}}
-            if self.config.read_bytes() == install.config_pin(CONFIG):
-                config["update_manager moonraker"] = {"pinned_commit": install.TARGET}
+            actual = self.config.read_bytes()
+            if actual != CONFIG:
+                pin, _ = read_managed_config(CONFIG, actual)
+                config["update_manager moonraker"] = {"pinned_commit": pin}
             return {"config": config}
         if endpoint == install.OBJECTS:
             return {"status": {"print_stats": {"state": "standby"}, "pause_resume": {"is_paused": False},
@@ -206,7 +218,7 @@ class StockInstallationTests(unittest.TestCase):
             return {"queued_jobs": []}
         if endpoint == "/machine/update/status":
             return {"busy": False, "version_info": {"moonraker": {
-                "current_hash": self.head, "remote_hash": install.TARGET, "is_valid": True, "is_dirty": False,
+                "current_hash": self.head, "remote_hash": self.target, "is_valid": True, "is_dirty": False,
             }}}
         self.fail(f"Unexpected API fixture call: {endpoint}")
 
@@ -218,16 +230,31 @@ class StockInstallationTests(unittest.TestCase):
         self.assertEqual(path, "/machine/update/upgrade")
         requested = json.loads(self.setup.initial_journal.read_bytes())
         self.assertEqual((requested["source"], requested["target"], requested["phase"]),
-                         (V31, install.TARGET, "requested"))
+                         (self.source, install.TARGET, "requested"))
         self.stop()
         self.head = install.TARGET
         self.start(self.head, self.venv / "bin/python")
 
-    def test_v31_migration_and_stock_rollback_keep_jobs_written_on_both_versions(self):
+    def test_v35_native_update_and_stock_rollback_keep_jobs_written_on_both_versions(self):
         before = install.history()
         install.install(self.setup.bundle)
+        self.assert_native_roundtrip(V35, before)
+
+    def test_existing_v31_journal_without_base_keeps_the_native_v39_path(self):
+        self.prepare_direct_source(V31)
+        self.target = install.TARGET
+        before = install.history()
+        with patch.object(install, "stock_target", return_value=self.target):
+            install.install(self.setup.bundle)
+        previous = install.read_state()
+        self.assertEqual(previous.pop("base_commit"), install.TARGET)
+        self.assertNotIn("original_history", previous)
+        install.save_state(previous)
+        self.assert_native_roundtrip(V31, before)
+
+    def assert_native_roundtrip(self, source, before):
         initial = self.setup._snapshot()
-        self.assertEqual((initial.kind, initial.current), ("initial", V31))
+        self.assertEqual((initial.kind, initial.current), ("initial", source))
         managed = self.setup._finish_initial(initial)
         self.assertEqual((managed.kind, managed.current, managed.initial["phase"]),
                          ("managed", install.TARGET, "complete"))
@@ -240,14 +267,14 @@ class StockInstallationTests(unittest.TestCase):
         after = install.history()
         self.setup.maintenance.restore_stock()
         self.assertEqual(install.read_state()["phase"], "rolled-back")
-        self.assertEqual(self.resets, [V31])
-        self.assertEqual(self.head, V31)
+        self.assertEqual(self.resets, [source])
+        self.assertEqual(self.head, source)
         self.assertFalse(self.live.is_symlink())
         self.assertFalse(self.venv.exists())
         self.assertEqual(self.config.read_bytes(), CONFIG)
         self.assertEqual(self.launcher.read_bytes(), LAUNCHER)
-        self.assertEqual(self.starts, [(V31, b"shared runtime"), (install.TARGET, b"shared runtime"),
-                                      (V31, b"stock runtime")])
+        self.assertEqual(self.starts, [(source, b"shared runtime"), (install.TARGET, b"shared runtime"),
+                                      (source, b"stock runtime")])
         self.assertNotEqual(before, after)
         self.assertEqual(install.history(), after)
         self.assert_history("before.gcode", "after.gcode")
@@ -265,8 +292,9 @@ class StockInstallationTests(unittest.TestCase):
         before = install.history()
         install.install(self.setup.bundle)
         managed = self.setup._snapshot()
-        self.assertEqual((managed.kind, managed.current, managed.initial), ("managed", install.TARGET, None))
-        self.assertEqual(self.resets, [install.TARGET])
+        self.assertEqual((managed.kind, managed.current, managed.initial), ("managed", V41, None))
+        self.assertEqual(install.read_state()["base_commit"], V41)
+        self.assertEqual(self.resets, [V41])
         self.assertTrue(self.live.samefile(self.venv))
         self.assertEqual(install.history(self.recovery / self.database.name), before)
         self.assert_history("before.gcode")
@@ -274,8 +302,8 @@ class StockInstallationTests(unittest.TestCase):
 
         self.setup.maintenance.restore_stock()
         self.assert_stock_restored(source)
-        self.assertEqual(self.resets, [install.TARGET, source])
-        self.assertEqual(self.starts, [(install.TARGET, b"shared runtime"), (source, b"stock runtime")])
+        self.assertEqual(self.resets, [V41, source])
+        self.assertEqual(self.starts, [(V41, b"shared runtime"), (source, b"stock runtime")])
         self.assert_history("before.gcode", "after.gcode")
 
     def assert_stock_restored(self, source):
@@ -288,22 +316,25 @@ class StockInstallationTests(unittest.TestCase):
         self.assertEqual(self.config.read_bytes(), CONFIG)
         self.assertEqual(self.launcher.read_bytes(), LAUNCHER)
 
-    def test_v0_11_0_0_moves_directly_to_v39_and_restores_stock(self):
+    def test_v31_moves_directly_to_v41_and_restores_stock(self):
+        self.exercise_direct_migration(V31)
+
+    def test_v0_11_0_0_moves_directly_to_v41_and_restores_stock(self):
         self.exercise_direct_migration(V0)
 
-    def test_v0_9_3_77_moves_directly_to_v39_and_restores_stock(self):
+    def test_v0_9_3_77_moves_directly_to_v41_and_restores_stock(self):
         self.exercise_direct_migration(V093_77)
 
-    def test_v0_9_3_130_moves_directly_to_v39_and_restores_stock(self):
+    def test_v0_9_3_130_moves_directly_to_v41_and_restores_stock(self):
         self.exercise_direct_migration(V093_130)
 
-    def test_failed_v39_start_restores_the_original_legacy_checkout_and_history(self):
+    def test_failed_v41_start_restores_the_original_legacy_checkout_and_history(self):
         self.prepare_direct_source(V093_77)
         self.fail_target_start = True
         with self.assertRaisesRegex(install.InstallError, "Fixture target unable to start"):
             install.install(self.setup.bundle)
         self.assert_stock_restored(V093_77)
-        self.assertEqual(self.resets, [install.TARGET, V093_77])
+        self.assertEqual(self.resets, [V41, V093_77])
         self.assertEqual(self.starts, [(V093_77, b"stock runtime")])
         self.assert_history("before.gcode")
 
@@ -330,7 +361,7 @@ class StockInstallationTests(unittest.TestCase):
         with self.assertRaisesRegex(install.InstallError, "Fixture target unable to start"):
             install.install(self.setup.bundle)
         self.assertEqual(install.read_state()["phase"], "switching")
-        self.assertEqual(self.resets, [install.TARGET])
+        self.assertEqual(self.resets, [V41])
         self.assertEqual(self.starts, [])
         self.assertTrue(self.live.samefile(self.venv))
         self.assertEqual((self.recovery / self.live.name / "bin/python").read_bytes(), b"stock runtime")

@@ -4,8 +4,8 @@
 
 ## v0.2.2 (unreleased)
 
-- Check stock v31 and perform the exact v39 base update with the existing runtime.
-- Add direct migrations for the reviewed v0.11.0-0, v0.9.3-77 and v0.9.3-130 commits with the supported Guilouz and SQLite layout. All three start v39 with the same offline bundle, keep the stock environment for recovery and verify the print history and totals.
+- Add direct migrations to the exact v41 commit from the four reviewed stock commits v31, v0.11.0-0, v0.9.3-77 and v0.9.3-130. All four use the same offline runtime and packages, keep the original environment for recovery and verify the print history and totals.
+- Record the installed recovery base so direct v41 installations and existing managed v39 installations keep their respective rollback paths.
 - Preserve existing recovery tools while keeping the new installer and automatic-offer tools in a separate versioned snapshot. Local installer and SQLite tests passed. The added paths await K1C acceptance tests.
 
 ## v0.2.1 (2026-12-30)

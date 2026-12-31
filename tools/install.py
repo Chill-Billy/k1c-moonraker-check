@@ -28,12 +28,15 @@ from k1c_install_bundle import (
 
 OLD = "43264ce144209740d7e6c6968f52f42cfacd74e6"
 TARGET = "44c800f5b01becb9d98e45ce5defc83baa16139f"
-INITIAL_SOURCES = ("e0942594efb1c141ba2ff004257f5833aae21e28", OLD)
+DIRECT_TARGET = "c390c46f04149ca5960b5bc40f4576573e1b0e66"
+V31 = "e0942594efb1c141ba2ff004257f5833aae21e28"
+INITIAL_SOURCES = (V31, OLD)
 BUILTIN_REQUIREMENTS = "scripts/moonraker-requirements.txt"
 REQUIREMENTS_SHA = "1e347aac8a4bc04f24ad30b0d0b82f9f880be07b9fe47b0c85c084dde5b6756f"
 SYSTEM_REQUIREMENTS = "scripts/system-dependencies.json"
 SYSTEM_REQUIREMENTS_SHA = "0422dd77614c36cd0e1208ac2e9a7b23c1d7fc5f3367c2eccef80bb5f8e712de"
 DIRECT_SOURCES = {
+    V31: (REQUIREMENTS_SHA, SYSTEM_REQUIREMENTS_SHA),
     "985c1d0bbeb90bc057d34a232c9dc3b05e0c6c8d": (
         "6af11d0e8fd0d879fa3ba5d99c8374e6e5b8a8370ea7b7634264f21354fe44ec",
         SYSTEM_REQUIREMENTS_SHA,
@@ -47,7 +50,7 @@ DIRECT_SOURCES = {
         "6145a4b853cebaf94aba2adbd2e4e121379955a04250d115d925d84c0ba41b42",
     ),
 }
-STOCK_SOURCES = (*INITIAL_SOURCES, TARGET, *DIRECT_SOURCES)
+STOCK_SOURCES = (OLD, TARGET, *DIRECT_SOURCES)
 MIGRATION_SCHEMA = {
     "job_history": ("job_id", "user", "filename", "status", "start_time", "end_time", "print_duration",
                     "total_duration", "filament_used", "metadata", "auxiliary_data", "instance_id"),
@@ -181,18 +184,26 @@ def verify_source(commit):
         verify_manifest(commit, BUILTIN_REQUIREMENTS, REQUIREMENTS_SHA)
 
 
-def upstream():
+def stock_target(source):
+    return DIRECT_TARGET if source in DIRECT_SOURCES else TARGET
+
+
+def upstream(target=None):
     commit = git("rev-parse", "HEAD").decode("ascii").strip()
-    require(commit in STOCK_SOURCES, "The current Moonraker commit is outside this profile.")
+    if target is None:
+        require(commit in STOCK_SOURCES, "The current Moonraker commit is outside this profile.")
+        target = stock_target(commit)
+    require(target in (TARGET, DIRECT_TARGET) and commit in (*STOCK_SOURCES, target),
+            "The current Moonraker commit is outside this profile.")
     remote = git("config", "--get", "remote.origin.url").decode("utf-8").strip().casefold().rstrip("/")
     require(remote in {"https://github.com/arksine/moonraker", "https://github.com/arksine/moonraker.git"},
             "The Moonraker origin differs from the supported upstream.")
     branch = git("symbolic-ref", "HEAD").decode("ascii").strip()
     verify_source(commit)
-    verify_manifest(TARGET, BUILTIN_REQUIREMENTS, REQUIREMENTS_SHA)
-    if commit in DIRECT_SOURCES:
-        verify_manifest(TARGET, SYSTEM_REQUIREMENTS, SYSTEM_REQUIREMENTS_SHA)
-    git("merge-base", "--is-ancestor", commit, TARGET)
+    verify_manifest(target, BUILTIN_REQUIREMENTS, REQUIREMENTS_SHA)
+    if target == DIRECT_TARGET or commit in DIRECT_SOURCES:
+        verify_manifest(target, SYSTEM_REQUIREMENTS, SYSTEM_REQUIREMENTS_SHA)
+    git("merge-base", "--is-ancestor", commit, target)
     return commit, branch
 
 
@@ -309,8 +320,8 @@ def base_config(config):
     return config
 
 
-def config_pin(config):
-    return config + b"\n[update_manager moonraker]\npinned_commit: " + TARGET.encode() + b"\n"
+def config_pin(config, target=TARGET):
+    return config + b"\n[update_manager moonraker]\npinned_commit: " + target.encode() + b"\n"
 
 
 def launcher_hook(launcher):
@@ -468,13 +479,13 @@ def save_state(state):
     replace(STATE, json.dumps(state, sort_keys=True).encode("ascii"))
 
 
-def ensure_unchanged(expected_commit, expected_branch, snapshot):
-    require(upstream() == (expected_commit, expected_branch) and local_files() == snapshot,
+def ensure_unchanged(expected_commit, expected_branch, snapshot, target):
+    require(upstream(target) == (expected_commit, expected_branch) and local_files(target) == snapshot,
             "The Moonraker checkout or a local extension changed during preparation.")
 
 
-def set_live_config(config, launcher, patched):
-    replace(CONFIG, config_pin(config), CONFIG)
+def set_live_config(config, launcher, patched, target=TARGET):
+    replace(CONFIG, config_pin(config, target), CONFIG)
     worker = Path(__file__).with_name("restart_moonraker.py")
     replace(WORKER, worker.read_bytes())
     with tempfile.NamedTemporaryFile() as preview:
@@ -489,7 +500,8 @@ def set_live_config(config, launcher, patched):
 
 def install(bundle):
     state, config, launcher, patched = stock_preflight()
-    direct = state["commit"] in DIRECT_SOURCES
+    target = stock_target(state["commit"])
+    direct = target == DIRECT_TARGET
     check_history = migration_history if direct else history
     paths, runtime_bytes, wheel_bytes = verify_bundle(bundle)
     required = runtime_bytes + wheel_bytes + 128 * 1024 * 1024 + MIN_RESERVE
@@ -497,9 +509,10 @@ def install(bundle):
         required += DATABASE.stat().st_size
     require(shutil.disk_usage(DATA).free >= required,
             "Space is insufficient for staging, the environment and the data reserve.")
-    snap = local_files()
+    snap = local_files(target)
     retire_previous()
     state["installer_version"] = "v0.2.2"
+    state["base_commit"] = target
     state["phase"] = "staging"
     initial = Path(tempfile.mkdtemp(prefix=".k1c-moonraker-prepare-", dir=DATA))
     try:
@@ -516,7 +529,7 @@ def install(bundle):
         print("Staging the verified runtime and offline packages.", flush=True)
         stage(paths)
         idle()
-        ensure_unchanged(state["commit"], state["branch"], snap)
+        ensure_unchanged(state["commit"], state["branch"], snap, target)
         require(CONFIG.read_bytes() == config and SERVICE.read_bytes() == launcher,
                 "The configuration or launcher changed during staging.")
         original_history = check_history(DATABASE)
@@ -528,7 +541,7 @@ def install(bundle):
         save_state(state)
         os.sync()
         idle()
-        ensure_unchanged(state["commit"], state["branch"], snap)
+        ensure_unchanged(state["commit"], state["branch"], snap, target)
         require(CONFIG.read_bytes() == config and SERVICE.read_bytes() == launcher,
                 "The configuration or launcher changed before activation.")
         stop()
@@ -539,28 +552,30 @@ def install(bundle):
                     "The print history changed before migration. Backups are retained.")
             replace(SERVICE, START_GUARD, SERVICE)
             os.sync()
-            ensure_unchanged(state["commit"], state["branch"], snap)
+            ensure_unchanged(state["commit"], state["branch"], snap, target)
             require(process() is None, "Moonraker restarted before migration.")
-            git("reset", "--keep", TARGET)
-            active_commit = TARGET
+            git("reset", "--keep", target)
+            active_commit = target
             expected_launcher = START_GUARD
         LIVE.rename(RECOVERY / LIVE.name)
         LIVE.symlink_to(VENV, target_is_directory=True)
-        set_live_config(config, expected_launcher, patched)
+        set_live_config(config, expected_launcher, patched, target)
         info = start(active_commit, VENV / "bin/python")
         require(set(state["components"]).issubset(info["components"]), "A Moonraker component disappeared.")
         active = api("/server/config")["config"]["update_manager moonraker"]
-        require(active.get("pinned_commit") == TARGET, "The active Moonraker target was not applied.")
+        require(active.get("pinned_commit") == target, "The active Moonraker target was not applied.")
         pip_probe()
         require(check_history(DATABASE) == original_history, "The print history changed during installation.")
-        ensure_unchanged(active_commit, state["branch"], snap)
+        ensure_unchanged(active_commit, state["branch"], snap, target)
         if direct:
             state["migration_verified"] = True
         state["phase"] = "active"
         save_state(state)
         if direct:
             os.sync()
-        print("Installed. Moonraker and Klipper are ready. The single Moonraker update remains in Mainsail.")
+            print("Installed v41 with the managed runtime. Moonraker and Klipper are ready.")
+        else:
+            print("Installed. Moonraker and Klipper are ready. The single Moonraker update remains in Mainsail.")
     except (Exception, KeyboardInterrupt):
         if state["phase"] == "switching":
             try:
@@ -596,6 +611,11 @@ def retire_previous():
     BASE.rename(destination)
 
 
+def migrated_stock(state):
+    return (state["commit"] in DIRECT_SOURCES
+            and (state["commit"] not in INITIAL_SOURCES or state.get("base_commit") == DIRECT_TARGET))
+
+
 def rollback(state):
     with device_lock(RESTART_LOCK):
         installed_firmware()
@@ -612,11 +632,12 @@ def rollback(state):
         original_config = (RECOVERY / CONFIG.name).read_bytes()
         original_launcher = (RECOVERY / SERVICE.name).read_bytes()
         patched = launcher_hook(original_launcher)
-        direct = state["commit"] in DIRECT_SOURCES
+        target = state.get("base_commit", TARGET)
+        direct = migrated_stock(state)
         if (state["phase"] == "switching" and LIVE.is_dir() and not LIVE.is_symlink()
                 and not (RECOVERY / LIVE.name).exists() and SERVICE.read_bytes() == original_launcher
                 and CONFIG.read_bytes() == original_config and process() is not None):
-            require(upstream() == (state["commit"], state["branch"]),
+            require(upstream(target) == (state["commit"], state["branch"]),
                     "The original checkout changed. Backups are retained.")
             cleanup_stage()
             state["phase"] = "rolled-back"
@@ -628,12 +649,13 @@ def rollback(state):
         else:
             offline_idle(original_config)
             print("Direct Klipper safety check passed while Moonraker was stopped.", flush=True)
-        commit, branch = upstream()
-        require(branch == state["branch"] and commit in (state["commit"], TARGET),
+        commit, branch = upstream(target)
+        require(branch == state["branch"] and commit in (state["commit"], target),
                 "The Moonraker branch or commit changed. Backups are retained.")
-        before = local_files(state["commit"]) if direct else local_files()
+        restore_target = state["commit"] if direct else target
+        before = local_files(restore_target)
         allowed_launchers = (original_launcher, patched, START_GUARD) if direct else (original_launcher, patched)
-        require(CONFIG.read_bytes() in (original_config, config_pin(original_config))
+        require(CONFIG.read_bytes() in (original_config, config_pin(original_config, target))
                 and SERVICE.read_bytes() in allowed_launchers,
                 "The config or launcher contains new edits. Backups are retained.")
         restore_venv = RECOVERY / LIVE.name
@@ -668,7 +690,7 @@ def rollback(state):
             os.sync()
         replace(SERVICE, original_launcher, SERVICE)
         info = start(state["commit"], LIVE / "bin/python")
-        require(check_history(DATABASE) == original_history and before == local_files()
+        require(check_history(DATABASE) == original_history and before == local_files(restore_target)
                 and set(state["components"]).issubset(info["components"]),
                 "Recovery verification needs attention. Backups are retained.")
         state["phase"] = "rolled-back"
@@ -696,7 +718,10 @@ def read_state():
             and state.get("phase") in {"staging", "switching", "active", "rolling-back", "rolled-back"}
             and state.get("installer_version", "v0.2.2") == "v0.2.2"
             and state.get("commit") in STOCK_SOURCES, "The installer recovery record is invalid.")
-    if state["commit"] in DIRECT_SOURCES and state["phase"] not in {"staging", "rolled-back"}:
+    target = state.get("base_commit", TARGET)
+    require(target == TARGET or (target == DIRECT_TARGET and state["commit"] in DIRECT_SOURCES),
+            "The installer recovery base is invalid.")
+    if migrated_stock(state) and state["phase"] not in {"staging", "rolled-back"}:
         original_history = state.get("original_history")
         require(isinstance(original_history, str) and re.fullmatch(r"[a-f0-9]{64}", original_history)
                 and type(state.get("migration_verified", False)) is bool
@@ -721,14 +746,15 @@ def main():
         return
     if args.action == "status":
         state = read_state()
+        target = state.get("base_commit", TARGET)
         print("Installer phase:", state["phase"])
         if (proc := process()) is not None:
-            print("Moonraker process is running. Installed commit:", upstream()[0][:8])
+            print("Moonraker process is running. Installed commit:", upstream(target)[0][:8])
         if state["phase"] == "active":
             require(proc and proc[2].samefile(VENV / "bin/python"), "The running process is outside the profile.")
             info = ready()
             require(set(state["components"]).issubset(info["components"]), "A Moonraker component is missing.")
-            require(api("/server/config")["config"]["update_manager moonraker"].get("pinned_commit") == TARGET,
+            require(api("/server/config")["config"]["update_manager moonraker"].get("pinned_commit") == target,
                     "The supported Moonraker commit is no longer pinned.")
             pip_probe()
             print("Klipper and Moonraker components are ready. Offline package verification passed.")
