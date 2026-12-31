@@ -156,7 +156,9 @@ If an interrupted v41 adoption or direct migration leaves Moonraker stopped, use
 
 On my K1C, I tested the stock v39 installation, an earlier v35-to-v39 pilot and the managed v39 → v41 → v39 transition. The v0.2.0 Mainsail test exposed a Moonraker restart failure. In v0.2.1, the automatic restart after the Mainsail update and a separate printer reboot both passed. The device tests checked Klipper, package consistency and print history.
 
-All 145 installer and maintenance tests passed in Windows Subsystem for Linux (WSL). They cover v41 adoption, direct migrations, rollback, SQLite print history and the read-only diagnosis. Separate WSL runs with real Moonraker and simulated print events confirmed that print history and totals survived the round trips from the exact starting commits. Device tests for the five original starting commits older than v31 are pending.
+On the same K1C, v0.2.2 ran on reconstructed original installations using their exact checkouts, original Python environments and launchers, and a copy of the print database. Original v31, v35 and v39 each migrated directly to v41 and rolled back to the same starting commit. Original v41 adopted the managed runtime and returned to the original environment on the same commit. Print history and totals survived all four round trips. The read-only diagnosis also ran with Moonraker stopped. After the tests, I restored the previous managed v41 setup.
+
+All 145 installer and maintenance tests passed in Windows Subsystem for Linux (WSL). The five older starting commits, v0.11.0-0, v0.9.3-77, v0.9.3-87, v0.9.3-130 and v0.9.3-140, were tested through v41 and back in WSL using real Moonraker and simulated print events. Print history and totals survived each round trip.
 
 Before future tool releases, I will continue to test the current managed update workflow on my own K1C and document the scope of the device tests. I aim to review relevant Moonraker changes and make any necessary tool updates available as soon as I can.
 
