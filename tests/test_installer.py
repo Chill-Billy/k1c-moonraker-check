@@ -1,9 +1,11 @@
 import io
+from hashlib import sha256
 from pathlib import Path
 import sys
 import tarfile
 import tempfile
 import unittest
+from unittest.mock import Mock, call, patch
 
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
@@ -68,6 +70,45 @@ class DeviceGuardTests(unittest.TestCase):
         for changed in (install.config_pin(original), original + b"\n[include local.cfg]\n"):
             with self.assertRaises(InstallError):
                 install.base_config(changed)
+
+    def test_a_restarted_process_can_be_stopped_while_the_start_guard_is_active(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp).resolve()
+            service = root / "S56moonraker_service"
+            recovery = root / "recovery"
+            recovery.mkdir()
+            original = recovery / service.name
+            launcher = b"#!/bin/sh\n" + install.OLD_BLOCK
+            original.write_bytes(launcher)
+            service.write_bytes(install.START_GUARD)
+            stop, wait = Mock(), Mock()
+            with patch.multiple(install, SERVICE=service, RECOVERY=recovery,
+                                FIRMWARE_LAUNCHER_SHA=sha256(launcher).hexdigest(),
+                                process=Mock(return_value=(123, "700", None)),
+                                command=stop, wait_for=wait):
+                install.stop()
+                stop.assert_called_once_with(["/bin/sh", original, "stop"],
+                                             "Moonraker stop with the verified stock launcher")
+                wait.assert_called_once()
+                original.write_bytes(b"unexpected launcher")
+                with self.assertRaises(InstallError):
+                    install.stop()
+                stop.assert_called_once()
+
+    def test_migration_syncs_the_data_before_releasing_the_start_guard(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp).resolve()
+            service = root / "S56moonraker_service"
+            service.write_bytes(install.START_GUARD)
+            config = root / "moonraker.conf"
+            worker = root / "restart-moonraker.py"
+            changes = Mock()
+            with patch.multiple(install, CONFIG=config, SERVICE=service, WORKER=worker,
+                                replace=changes.replace, command=Mock()), \
+                    patch.object(install.os, "sync", changes.sync, create=True):
+                install.set_live_config(b"[server]\n", install.START_GUARD, b"startable launcher")
+            self.assertEqual(changes.mock_calls[-2:],
+                             [call.sync(), call.replace(service, b"startable launcher", service)])
 
 
 if __name__ == "__main__":

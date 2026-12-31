@@ -3,7 +3,7 @@
 
 case "$1" in
     start|stop|status)
-        exec /usr/bin/python3.8 -I -B /usr/data/k1c-moonraker-tool/v0.2.1/tools/automatic_offer_service.py "$1"
+        exec /usr/bin/python3.8 -I -B /usr/data/k1c-moonraker-tool/v0.2.2/tools/automatic_offer_service.py "$1"
         ;;
     *)
         echo 'Usage: k1c-moonraker-automatic start|stop|status' >&2

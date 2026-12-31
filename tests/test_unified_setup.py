@@ -11,13 +11,14 @@ from k1c_maintenance.setup import DeviceState, Setup, run
 from k1c_maintenance.transition import MOONRAKER_ORIGIN, OfflineDependenciesError, TransitionError, digest
 
 
+V31 = "e0942594efb1c141ba2ff004257f5833aae21e28"
 V35 = "43264ce144209740d7e6c6968f52f42cfacd74e6"
 V39 = "44c800f5b01becb9d98e45ce5defc83baa16139f"
 V41 = "c390c46f04149ca5960b5bc40f4576573e1b0e66"
 UNKNOWN = "d" * 40
 BASE = b"[server]\nport: 7125\n"
 BRANCH = "refs/heads/master"
-RECOVERY = {"phase": "active", "branch": BRANCH, "components": ["machine"]}
+RECOVERY = {"phase": "active", "branch": BRANCH, "components": ["machine"], "commit": V35}
 HISTORY = "a" * 64
 
 
@@ -30,7 +31,8 @@ class UnifiedSetupTests(unittest.TestCase):
         root = Path("fixture")
         self.installer = Mock(
             DATA=root, RECOVERY=root / "recovery", VENV=root / "managed-venv",
-            OLD=V35, TARGET=V39, InstallError=FixtureInstallError,
+            OLD=V35, INITIAL_SOURCES=(V31, V35), DIRECT_SOURCES={},
+            TARGET=V39, InstallError=FixtureInstallError,
         )
         self.installer.__file__ = str(root / "tools/install.py")
         self.installer.BASE.is_symlink.return_value = False
@@ -132,7 +134,7 @@ class UnifiedSetupTests(unittest.TestCase):
         self.m._checkout = Mock(return_value=current)
         self.m._loaded = Mock()
 
-    def missing_target(self, *, rewritten=False, fetch_error=False):
+    def missing_target(self, *, source=V35, rewritten=False, fetch_error=False):
         i = self.installer
         i.REPO = Path("fixture/moonraker")
         i.LIVE = MagicMock(is_dir=Mock(return_value=True))
@@ -147,7 +149,7 @@ class UnifiedSetupTests(unittest.TestCase):
         i.BUILTIN_REQUIREMENTS = "scripts/moonraker-requirements.txt"
         requirements = b"# Fixture requirements\n"
         i.REQUIREMENTS_SHA = digest(requirements)
-        self.normal_process(V35, V35)
+        self.normal_process(source, source)
         events = []
 
         def git(*args):
@@ -156,11 +158,11 @@ class UnifiedSetupTests(unittest.TestCase):
                     raise FixtureInstallError("The target object is missing.")
                 return b""
             return {
-                ("rev-parse", "HEAD"): V35.encode(),
+                ("rev-parse", "HEAD"): source.encode(),
                 ("config", "--get", "remote.origin.url"): MOONRAKER_ORIGIN.encode(),
                 ("symbolic-ref", "HEAD"): BRANCH.encode(),
                 ("status", "--porcelain=v1", "--untracked-files=no", "-z"): b"",
-                ("show", V35 + ":" + i.BUILTIN_REQUIREMENTS): requirements,
+                ("show", source + ":" + i.BUILTIN_REQUIREMENTS): requirements,
             }[args]
 
         def command(args, _label, *, env, **options):
@@ -183,7 +185,7 @@ class UnifiedSetupTests(unittest.TestCase):
             events.append("legacy preflight")
             if "fetch" not in events or fetch_error:
                 raise FixtureInstallError("The target object is missing.")
-            return {"commit": V35}, BASE, b"", b""
+            return {"commit": source}, BASE, b"", b""
 
         def verified(_bundle):
             events.append("bundle")
@@ -286,7 +288,7 @@ class UnifiedSetupTests(unittest.TestCase):
         self.installer.install.assert_not_called()
 
     def test_fetch_of_exact_v39_precedes_full_legacy_check_and_any_setup_writes(self):
-        events = self.missing_target()
+        events = self.missing_target(source=V31)
         with self.assertRaisesRegex(FixtureInstallError, "legacy installer entry"):
             self.setup.install()
         self.assertEqual(events, ["legacy preflight", "bundle", "fetch", "legacy preflight", "provision", "legacy install"])
@@ -319,11 +321,11 @@ class UnifiedSetupTests(unittest.TestCase):
         self.setup._stage_next.assert_not_called()
 
     def test_initial_update_records_checks_before_one_named_upgrade_request(self):
-        state = self.state("initial", current=V35, tool=False)
+        state = self.state("initial", current=V31, tool=False)
         self.installer.CONFIG.read_bytes.return_value = render_config(BASE, V39)
         self.installer.history.return_value = HISTORY
         self.installer.local_files.return_value = {"fixture.py": (None, "b" * 64)}
-        self.installer.upstream.return_value = (V35, BRANCH)
+        self.installer.upstream.return_value = (V31, BRANCH)
         self.setup._idle_status = Mock(return_value=(123, "500", Mock()))
         self.m._backup = Mock(return_value="1760000000000000001")
         self.m._refresh = Mock()
@@ -341,7 +343,7 @@ class UnifiedSetupTests(unittest.TestCase):
         self.m._refresh.assert_called_once_with()
         self.setup._idle_status.assert_called_with(state, target=V39)
         journal, phase = self.setup._save_initial.call_args.args
-        self.assertEqual((journal["source"], journal["target"], phase), (V35, V39, "requested"))
+        self.assertEqual((journal["source"], journal["target"], phase), (V31, V39, "requested"))
         self.assertEqual(journal["local_files"], {"fixture.py": [None, "b" * 64]})
         self.assertEqual(actions.mock_calls, [
             call.save(journal, "requested"), call.post("/machine/update/upgrade", "moonraker", 145),

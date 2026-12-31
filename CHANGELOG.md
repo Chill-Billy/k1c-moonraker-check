@@ -2,7 +2,13 @@
 
 [Deutsch](CHANGELOG.de.md) · English
 
-## v0.2.1 (unreleased)
+## v0.2.2 (unreleased)
+
+- Check stock v31 and perform the exact v39 base update with the existing runtime.
+- Add direct migrations for the reviewed v0.11.0-0, v0.9.3-77 and v0.9.3-130 commits with the supported Guilouz and SQLite layout. All three start v39 with the same offline bundle, keep the stock environment for recovery and verify the print history and totals.
+- Preserve existing recovery tools while keeping the new installer and automatic-offer tools in a separate versioned snapshot. Local installer and SQLite tests passed. The added paths await K1C acceptance tests.
+
+## v0.2.1 (2026-12-30)
 
 ### Added
 

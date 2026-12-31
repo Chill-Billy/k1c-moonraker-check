@@ -28,8 +28,32 @@ from k1c_install_bundle import (
 
 OLD = "43264ce144209740d7e6c6968f52f42cfacd74e6"
 TARGET = "44c800f5b01becb9d98e45ce5defc83baa16139f"
+INITIAL_SOURCES = ("e0942594efb1c141ba2ff004257f5833aae21e28", OLD)
 BUILTIN_REQUIREMENTS = "scripts/moonraker-requirements.txt"
 REQUIREMENTS_SHA = "1e347aac8a4bc04f24ad30b0d0b82f9f880be07b9fe47b0c85c084dde5b6756f"
+SYSTEM_REQUIREMENTS = "scripts/system-dependencies.json"
+SYSTEM_REQUIREMENTS_SHA = "0422dd77614c36cd0e1208ac2e9a7b23c1d7fc5f3367c2eccef80bb5f8e712de"
+DIRECT_SOURCES = {
+    "985c1d0bbeb90bc057d34a232c9dc3b05e0c6c8d": (
+        "6af11d0e8fd0d879fa3ba5d99c8374e6e5b8a8370ea7b7634264f21354fe44ec",
+        SYSTEM_REQUIREMENTS_SHA,
+    ),
+    "5b92e52e296d99ce43d1612ae83fb588ae47fc27": (
+        "b12a6639e78d93915944b3b00a91936e501f7983c34ce7ec347a36167a0c2082",
+        SYSTEM_REQUIREMENTS_SHA,
+    ),
+    "ccbfd6498941cb4d8b49d192c8dd34feacfbe84a": (
+        "c5f0a6ba244f1bb55dcd0bc7f8c8c38186502f43f3cb0d12faaa7b7d642900a0",
+        "6145a4b853cebaf94aba2adbd2e4e121379955a04250d115d925d84c0ba41b42",
+    ),
+}
+STOCK_SOURCES = (*INITIAL_SOURCES, TARGET, *DIRECT_SOURCES)
+MIGRATION_SCHEMA = {
+    "job_history": ("job_id", "user", "filename", "status", "start_time", "end_time", "print_duration",
+                    "total_duration", "filament_used", "metadata", "auxiliary_data", "instance_id"),
+    "job_totals": ("provider", "field", "maximum", "total", "instance_id"),
+    "namespace_store": ("namespace", "key", "value"),
+}
 PIP_VERSION = b"pip 26.3.1 "
 FIRMWARE_LAUNCHER_SHA = "56134acab1e229f42c1ddf377fe07ccdda4f65507d70a6c533bf085e5cdec828"
 DATA = Path("/usr/data")
@@ -57,6 +81,11 @@ HOOK_BLOCK = (
     b"        /usr/bin/setsid /usr/bin/python3.8 -I -B "
     b"/usr/data/k1c-moonraker-runtime/restart-moonraker.py </dev/null >/dev/null 2>&1 &\n"
     b"        ;;\n"
+)
+START_GUARD = (
+    b"#!/bin/sh\n"
+    b"echo 'Moonraker migration interrupted. Use the K1C installer recovery instructions.' >&2\n"
+    b"exit 1\n"
 )
 API = build_opener(ProxyHandler({}))
 MIN_RESERVE = 96 * 1024 * 1024
@@ -138,26 +167,40 @@ def git(*args):
                    env=dict(os.environ, GIT_OPTIONAL_LOCKS="0", GIT_TERMINAL_PROMPT="0"))
 
 
+def verify_manifest(commit, path, expected_hash):
+    require(hashlib.sha256(git("show", commit + ":" + path)).hexdigest() == expected_hash,
+            "The Moonraker requirements differ from the supported profile.")
+
+
+def verify_source(commit):
+    if commit in DIRECT_SOURCES:
+        python_hash, system_hash = DIRECT_SOURCES[commit]
+        verify_manifest(commit, BUILTIN_REQUIREMENTS, python_hash)
+        verify_manifest(commit, SYSTEM_REQUIREMENTS, system_hash)
+    else:
+        verify_manifest(commit, BUILTIN_REQUIREMENTS, REQUIREMENTS_SHA)
+
+
 def upstream():
     commit = git("rev-parse", "HEAD").decode("ascii").strip()
-    require(commit in (OLD, TARGET), "The current Moonraker commit is outside this profile.")
+    require(commit in STOCK_SOURCES, "The current Moonraker commit is outside this profile.")
     remote = git("config", "--get", "remote.origin.url").decode("utf-8").strip().casefold().rstrip("/")
     require(remote in {"https://github.com/arksine/moonraker", "https://github.com/arksine/moonraker.git"},
             "The Moonraker origin differs from the supported upstream.")
     branch = git("symbolic-ref", "HEAD").decode("ascii").strip()
-    for rev in (commit, TARGET):
-        req = git("show", rev + ":" + BUILTIN_REQUIREMENTS)
-        require(hashlib.sha256(req).hexdigest() == REQUIREMENTS_SHA,
-                "The Python requirements differ from the supported profile.")
+    verify_source(commit)
+    verify_manifest(TARGET, BUILTIN_REQUIREMENTS, REQUIREMENTS_SHA)
+    if commit in DIRECT_SOURCES:
+        verify_manifest(TARGET, SYSTEM_REQUIREMENTS, SYSTEM_REQUIREMENTS_SHA)
     git("merge-base", "--is-ancestor", commit, TARGET)
     return commit, branch
 
 
-def local_files():
+def local_files(target=TARGET):
     status = git("status", "--porcelain=v1", "--untracked-files=all", "-z")
     rows = [row for row in status.split(b"\0") if row]
     require(all(row.startswith(b"?? ") for row in rows), "The checkout has tracked changes.")
-    tracked = set(git("ls-tree", "-r", "--name-only", "-z", TARGET).split(b"\0"))
+    tracked = set(git("ls-tree", "-r", "--name-only", "-z", target).split(b"\0"))
     local = {}
     for row in rows:
         rel = row[3:]
@@ -219,7 +262,14 @@ def stop():
     before = process()
     if before is None:
         return
-    command([SERVICE, "stop"], "Moonraker stop")
+    if SERVICE.read_bytes() == START_GUARD:
+        original = RECOVERY / SERVICE.name
+        require(original.is_file() and original.resolve() == original,
+                "The saved stock launcher is missing during migration recovery.")
+        launcher_hook(original.read_bytes())
+        command(["/bin/sh", original, "stop"], "Moonraker stop with the verified stock launcher")
+    else:
+        command([SERVICE, "stop"], "Moonraker stop")
     wait_for(lambda: old_process_gone(*before[:2]), 25, "The old Moonraker process did not stop.")
 
 
@@ -291,6 +341,8 @@ def stock_preflight():
     launcher = SERVICE.read_bytes()
     patched = launcher_hook(launcher)
     conf = base_config(CONFIG.read_bytes())
+    if commit in DIRECT_SOURCES:
+        migration_history(DATABASE)
     return {"commit": commit, "branch": branch, "components": info["components"]}, conf, launcher, patched
 
 
@@ -320,14 +372,37 @@ def history(database=DATABASE):
     return digest.hexdigest()
 
 
-def backup_database(expected):
+def migration_history(database):
+    """Verify the shared SQLite profile and fingerprint both jobs and totals."""
+    digest = hashlib.sha256()
+    try:
+        with closing(sqlite3.connect(database.as_uri() + "?mode=ro", uri=True)) as connection:
+            connection.execute("BEGIN")
+            versions = dict(connection.execute("SELECT name, version FROM table_registry"))
+            require(connection.execute("PRAGMA integrity_check").fetchall() == [("ok",)],
+                    "The stock SQLite database failed its integrity check.")
+            for name, columns in MIGRATION_SCHEMA.items():
+                actual = tuple(row[1] for row in connection.execute(f"PRAGMA table_info({name})"))
+                require(actual == columns and versions.get(name) == 1,
+                        "The stock SQLite history schema requires a separate migration profile.")
+            for table, order in (("job_history", "instance_id, job_id"),
+                                 ("job_totals", "instance_id, provider, field")):
+                digest.update(table.encode("ascii") + b"\n")
+                for row in connection.execute(f"SELECT * FROM {table} ORDER BY {order}"):
+                    digest.update(repr(row).encode("utf-8") + b"\n")
+    except sqlite3.Error as error:
+        raise InstallError("The stock SQLite database is unavailable or uses an unsupported history schema.") from error
+    return digest.hexdigest()
+
+
+def backup_database(expected, *, check=history):
     path = RECOVERY / DATABASE.name
     with closing(sqlite3.connect(DATABASE.as_uri() + "?mode=ro", uri=True)) as source:
         with closing(sqlite3.connect(path)) as target:
             source.backup(target)
             require(target.execute("PRAGMA integrity_check").fetchall() == [("ok",)],
                     "The database backup failed its integrity check.")
-    require(history(path) == expected, "The history changed during the safety backup.")
+    require(check(path) == expected, "The history changed during the safety backup.")
 
 
 def python_env():
@@ -407,16 +482,24 @@ def set_live_config(config, launcher, patched):
         preview.flush()
         command(["/bin/sh", "-n", preview.name], "Restart hook syntax check")
     require(SERVICE.read_bytes() == launcher, "The service launcher changed during setup.")
+    if launcher == START_GUARD:
+        os.sync()
     replace(SERVICE, patched, SERVICE)
 
 
 def install(bundle):
     state, config, launcher, patched = stock_preflight()
+    direct = state["commit"] in DIRECT_SOURCES
+    check_history = migration_history if direct else history
     paths, runtime_bytes, wheel_bytes = verify_bundle(bundle)
-    require(shutil.disk_usage(DATA).free >= runtime_bytes + wheel_bytes + 128 * 1024 * 1024 + MIN_RESERVE,
+    required = runtime_bytes + wheel_bytes + 128 * 1024 * 1024 + MIN_RESERVE
+    if direct:
+        required += DATABASE.stat().st_size
+    require(shutil.disk_usage(DATA).free >= required,
             "Space is insufficient for staging, the environment and the data reserve.")
     snap = local_files()
     retire_previous()
+    state["installer_version"] = "v0.2.2"
     state["phase"] = "staging"
     initial = Path(tempfile.mkdtemp(prefix=".k1c-moonraker-prepare-", dir=DATA))
     try:
@@ -436,9 +519,11 @@ def install(bundle):
         ensure_unchanged(state["commit"], state["branch"], snap)
         require(CONFIG.read_bytes() == config and SERVICE.read_bytes() == launcher,
                 "The configuration or launcher changed during staging.")
-        original_history = history()
-        backup_database(original_history)
+        original_history = check_history(DATABASE)
+        backup_database(original_history, check=check_history)
         idle()
+        if direct:
+            state["original_history"] = original_history
         state["phase"] = "switching"
         save_state(state)
         os.sync()
@@ -447,18 +532,34 @@ def install(bundle):
         require(CONFIG.read_bytes() == config and SERVICE.read_bytes() == launcher,
                 "The configuration or launcher changed before activation.")
         stop()
+        active_commit = state["commit"]
+        expected_launcher = launcher
+        if direct:
+            require(check_history(DATABASE) == original_history,
+                    "The print history changed before migration. Backups are retained.")
+            replace(SERVICE, START_GUARD, SERVICE)
+            os.sync()
+            ensure_unchanged(state["commit"], state["branch"], snap)
+            require(process() is None, "Moonraker restarted before migration.")
+            git("reset", "--keep", TARGET)
+            active_commit = TARGET
+            expected_launcher = START_GUARD
         LIVE.rename(RECOVERY / LIVE.name)
         LIVE.symlink_to(VENV, target_is_directory=True)
-        set_live_config(config, launcher, patched)
-        info = start(state["commit"], VENV / "bin/python")
+        set_live_config(config, expected_launcher, patched)
+        info = start(active_commit, VENV / "bin/python")
         require(set(state["components"]).issubset(info["components"]), "A Moonraker component disappeared.")
         active = api("/server/config")["config"]["update_manager moonraker"]
         require(active.get("pinned_commit") == TARGET, "The active Moonraker target was not applied.")
         pip_probe()
-        require(history() == original_history, "The print history changed during installation.")
-        ensure_unchanged(state["commit"], state["branch"], snap)
+        require(check_history(DATABASE) == original_history, "The print history changed during installation.")
+        ensure_unchanged(active_commit, state["branch"], snap)
+        if direct:
+            state["migration_verified"] = True
         state["phase"] = "active"
         save_state(state)
+        if direct:
+            os.sync()
         print("Installed. Moonraker and Klipper are ready. The single Moonraker update remains in Mainsail.")
     except (Exception, KeyboardInterrupt):
         if state["phase"] == "switching":
@@ -511,9 +612,12 @@ def rollback(state):
         original_config = (RECOVERY / CONFIG.name).read_bytes()
         original_launcher = (RECOVERY / SERVICE.name).read_bytes()
         patched = launcher_hook(original_launcher)
+        direct = state["commit"] in DIRECT_SOURCES
         if (state["phase"] == "switching" and LIVE.is_dir() and not LIVE.is_symlink()
                 and not (RECOVERY / LIVE.name).exists() and SERVICE.read_bytes() == original_launcher
                 and CONFIG.read_bytes() == original_config and process() is not None):
+            require(upstream() == (state["commit"], state["branch"]),
+                    "The original checkout changed. Backups are retained.")
             cleanup_stage()
             state["phase"] = "rolled-back"
             save_state(state)
@@ -525,10 +629,12 @@ def rollback(state):
             offline_idle(original_config)
             print("Direct Klipper safety check passed while Moonraker was stopped.", flush=True)
         commit, branch = upstream()
-        require(branch == state["branch"], "The Moonraker branch changed. Backups are retained.")
-        before = local_files()
+        require(branch == state["branch"] and commit in (state["commit"], TARGET),
+                "The Moonraker branch or commit changed. Backups are retained.")
+        before = local_files(state["commit"]) if direct else local_files()
+        allowed_launchers = (original_launcher, patched, START_GUARD) if direct else (original_launcher, patched)
         require(CONFIG.read_bytes() in (original_config, config_pin(original_config))
-                and SERVICE.read_bytes() in (original_launcher, patched),
+                and SERVICE.read_bytes() in allowed_launchers,
                 "The config or launcher contains new edits. Backups are retained.")
         restore_venv = RECOVERY / LIVE.name
         needs_venv = LIVE.is_symlink() or not LIVE.exists()
@@ -536,11 +642,21 @@ def rollback(state):
         if needs_venv:
             require(restore_venv.resolve() == restore_venv and (restore_venv / "bin/python").is_file(),
                     "The original environment is unavailable.")
-        original_history = history()
+        check_history = migration_history if direct else history
+        original_history = check_history(DATABASE)
+        if direct and not state.get("migration_verified"):
+            require(original_history == state["original_history"],
+                    "History changed before migration completed. Keep both database copies for recovery.")
         state["phase"] = "rolling-back"
         save_state(state)
         os.sync()
         stop()
+        if direct:
+            require(check_history(DATABASE) == original_history,
+                    "History changed during recovery. Backups are retained.")
+            replace(SERVICE, START_GUARD, SERVICE)
+            os.sync()
+            require(process() is None, "Moonraker restarted before recovery.")
         if commit != state["commit"]:
             git("reset", "--keep", state["commit"])
         if LIVE.is_symlink():
@@ -548,9 +664,11 @@ def rollback(state):
         if needs_venv:
             restore_venv.rename(LIVE)
         replace(CONFIG, original_config, CONFIG)
+        if direct:
+            os.sync()
         replace(SERVICE, original_launcher, SERVICE)
         info = start(state["commit"], LIVE / "bin/python")
-        require(history() == original_history and before == local_files()
+        require(check_history(DATABASE) == original_history and before == local_files()
                 and set(state["components"]).issubset(info["components"]),
                 "Recovery verification needs attention. Backups are retained.")
         state["phase"] = "rolled-back"
@@ -574,8 +692,16 @@ def device_lock(path):
 def read_state():
     require(STATE.is_file() and STATE.resolve() == STATE, "There is no valid installer recovery record.")
     state = json.loads(STATE.read_text(encoding="ascii"))
-    require(state.get("phase") in {"staging", "switching", "active", "rolling-back", "rolled-back"}
-            and state.get("commit") in {OLD, TARGET}, "The installer recovery record is invalid.")
+    require(isinstance(state, dict)
+            and state.get("phase") in {"staging", "switching", "active", "rolling-back", "rolled-back"}
+            and state.get("installer_version", "v0.2.2") == "v0.2.2"
+            and state.get("commit") in STOCK_SOURCES, "The installer recovery record is invalid.")
+    if state["commit"] in DIRECT_SOURCES and state["phase"] not in {"staging", "rolled-back"}:
+        original_history = state.get("original_history")
+        require(isinstance(original_history, str) and re.fullmatch(r"[a-f0-9]{64}", original_history)
+                and type(state.get("migration_verified", False)) is bool
+                and (state["phase"] != "active" or state.get("migration_verified") is True),
+                "The stock migration recovery record is invalid.")
     return state
 
 

@@ -1,16 +1,17 @@
 """Install and control the local automatic-offer service on a managed K1C."""
 
 import json
-import os
 from pathlib import Path
 import stat
 
 
-VERSION_DIRECTORY = "v0.2.1"
+VERSION_DIRECTORY = "v0.2.2"
 INIT = Path("/etc/init.d/S57k1c_moonraker_offer")
 INIT_FILE = "k1c-moonraker-automatic.sh"
 WORKER_FILE = "restart_moonraker_v021.py"
-INIT_SHA = "5696696529a6414226b591952ac97de913a52d83a280a83b94d3d7e6c3c81ce5"
+INIT_SHA = "168dedd8cd253364b6501133aedec82d259babecd27dd11e11a36a58c5b44855"
+V021_INIT_SHA = "5696696529a6414226b591952ac97de913a52d83a280a83b94d3d7e6c3c81ce5"
+INIT_HASHES = {INIT_SHA, V021_INIT_SHA}
 WORKER_SHA = "ada6097d9346e4bc660e6ca0d9d7de2baadece9267bdb9d871ff7f9ba736422e"
 STATUS_FILE = "automatic-offer-status.json"
 
@@ -31,7 +32,7 @@ def _read_known(path, hashes):
 def automatic_enabled():
     if not INIT.exists() and not INIT.is_symlink():
         return False
-    _read_known(INIT, {INIT_SHA})
+    _read_known(INIT, INIT_HASHES)
     return bool(INIT.stat().st_mode & stat.S_IXUSR)
 
 
@@ -39,7 +40,7 @@ def stop_automatic(installer):
     """Disable the persistent trigger after any ongoing preparation has finished."""
     if not INIT.exists() and not INIT.is_symlink():
         return False
-    _read_known(INIT, {INIT_SHA})
+    _read_known(INIT, INIT_HASHES)
     # Keep the service disabled across boots even if stopping the worker is interrupted.
     INIT.chmod(0o600)
     installer.command(["/bin/sh", INIT, "stop"], "Automatic offer service stop", timeout=380)
@@ -59,7 +60,7 @@ class Deployment:
         i = self.installer
         legacy = LEGACY_HASHES["restart_moonraker.py"]
         source = self.root / "tools" / WORKER_FILE
-        self.provision(self.root)
+        self.provision()
         fixed = _read_known(source, {WORKER_SHA})
         with i.device_lock(i.RESTART_LOCK):
             i.idle()
@@ -81,7 +82,13 @@ class Deployment:
         contents = _read_known(self.root / "tools" / INIT_FILE, {INIT_SHA})
         require(INIT.parent.resolve() == INIT.parent, "The service directory is unexpected.")
         if INIT.exists() or INIT.is_symlink():
-            _read_known(INIT, {INIT_SHA})
+            previous = _read_known(INIT, INIT_HASHES)
+            if previous != contents:
+                # Both versions share the worker lock. Drain the old one before switching its launcher.
+                stop_automatic(i)
+                require(_read_known(INIT, {V021_INIT_SHA}) == previous,
+                        "The previous automatic offer service changed during shutdown.")
+                i.replace(INIT, contents)
         else:
             i.replace(INIT, contents)
         INIT.chmod(0o700)

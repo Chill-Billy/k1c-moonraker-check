@@ -16,12 +16,16 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request
 
 from .automatic import DOCUMENTATION_DIFF_ARGS, classify_documentation_diff
-from .deployment import WORKER_SHA, stop_automatic
+from .deployment import VERSION_DIRECTORY, WORKER_SHA, stop_automatic
 from .managed_config import TOOL_NAME, TOOL_ORIGIN, TOOL_PATH, read_managed_config, render_config
 from .profiles import REQUIREMENTS_PATH, SYSTEM_DEPENDENCIES_PATH, evaluate_transition, load_profiles, parse_profiles
 
 
 LEGACY_TOOLS = Path("/usr/data/k1c-moonraker-tool/tools")
+PREVIOUS_TOOLS = LEGACY_TOOLS.parent / "v0.2.1" / "tools"
+UPDATED_TOOLS = LEGACY_TOOLS.parent / VERSION_DIRECTORY / "tools"
+INSTALLER_STATE = Path("/usr/data/k1c-moonraker-runtime/recovery/state.json")
+UPDATED_INSTALLER_SHA = "9022630132f1333399c406afcea23fa08a6620db66f87e3b8081ff0f61a02442"
 LEGACY_HASHES = {
     "install.py": "d7658962ae44c08d2b974d19bf8084bc3683de48578e2bcb7ebc29deeb9bdb3b",
     "k1c_install_bundle.py": "d420de113c42afa86bddc5fed499ae34a2f65f7dcae3778ca3ff8683d535331a",
@@ -52,21 +56,76 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def _installer_record():
+    path = INSTALLER_STATE
+    if not path.exists() and not path.is_symlink():
+        return None
+    require(path.is_file() and path.resolve() == path, "The installer recovery record path is unexpected.")
+    metadata = path.stat()
+    require(0 < metadata.st_size <= 1024 * 1024, "The installer recovery record size is unexpected.")
+    if os.name == "posix":
+        require(metadata.st_uid == 0 and not metadata.st_mode & 0o022,
+                "The installer recovery record ownership or mode is unexpected.")
+    record = json.loads(path.read_text(encoding="ascii"))
+    require(isinstance(record, dict) and record.get("installer_version", VERSION_DIRECTORY) == VERSION_DIRECTORY
+            and record.get("phase") in ("staging", "switching", "active", "rolling-back", "rolled-back"),
+            "The installer recovery record does not identify a supported version.")
+    return record
+
+
+def _verified_module(name, path, source):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    exec(compile(source, str(path), "exec", dont_inherit=True), module.__dict__)
+    return module
+
+
 def load_installer(tools=None):
-    directory = LEGACY_TOOLS if tools is None else tools
+    """Use the installer named by recovery, or the package for a new setup."""
+    record = _installer_record()
+    if tools is not None and (record is None or record["phase"] == "rolled-back"):
+        directory, version = tools, VERSION_DIRECTORY
+    elif record is not None and record.get("installer_version") == VERSION_DIRECTORY:
+        directory, version = UPDATED_TOOLS, VERSION_DIRECTORY
+    else:
+        directory, version = LEGACY_TOOLS, None
+        if not directory.exists() and not directory.is_symlink():
+            directory = PREVIOUS_TOOLS
+
     require(directory.resolve() == directory, "Unexpected installer tools path.")
-    names = ("install.py", "k1c_install_bundle.py") if tools is None else LEGACY_HASHES
-    for name in names:
+    hashes = ({**LEGACY_HASHES, "install.py": UPDATED_INSTALLER_SHA} if version else {
+        name: LEGACY_HASHES[name] for name in ("install.py", "k1c_install_bundle.py")
+    })
+    sources = {}
+    for name, sha in hashes.items():
         path = directory / name
-        require(path.is_file() and not path.is_symlink() and digest(path.read_bytes()) == LEGACY_HASHES[name],
+        require(path.is_file() and not path.is_symlink(), "The verified base installer files are unavailable.")
+        sources[name] = path.read_bytes()
+        require(digest(sources[name]) == sha,
                 "The verified base installer files are unavailable.")
-    sys.path.insert(0, str(directory))
+    bundle_name = "k1c_install_bundle"
+    bundle_file = bundle_name + ".py"
+    previous_bundle = sys.modules.get(bundle_name)
+    sys.modules[bundle_name] = _verified_module(bundle_name, directory / bundle_file, sources[bundle_file])
     try:
-        spec = importlib.util.spec_from_file_location("k1c_installer_v010", directory / "install.py")
-        installer = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(installer)
+        installer = _verified_module("k1c_stock_installer", directory / "install.py", sources["install.py"])
     finally:
-        sys.path.pop(0)
+        if previous_bundle is None:
+            sys.modules.pop(bundle_name, None)
+        else:
+            sys.modules[bundle_name] = previous_bundle
+
+    read_state = installer.read_state
+
+    def read_selected_state():
+        state = read_state()
+        legacy_record = "installer_version" not in state
+        require((legacy_record and (version is None or state["phase"] == "rolled-back"))
+                or (version is not None and state.get("installer_version") == version),
+                "The installer recovery version changed. Run the command again.")
+        return state
+
+    installer.read_state = read_selected_state
     return installer
 
 

@@ -15,7 +15,7 @@ import time
 
 
 PYTHON = "/usr/bin/python3.8"
-TOOLS = Path("/usr/data/k1c-moonraker-tool/v0.2.1/tools")
+TOOLS = Path("/usr/data/k1c-moonraker-tool/v0.2.2/tools")
 RUNNER = TOOLS / "automatic_offer_service.py"
 SETUP = TOOLS / "setup.py"
 CONTROL = Path("/var/run/k1c-moonraker-offer")

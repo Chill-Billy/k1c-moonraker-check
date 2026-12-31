@@ -79,14 +79,14 @@ def git_fixture(head):
         (*DOCUMENTATION_DIFF_ARGS, head, DOCS_TARGET, "--"):
             b":100644 100644 " + b"b" * 40 + b" " + b"c" * 40 + b" M\0docs/index.md\0",
     }
-    for rev in (V35, V39, V41, DOCS_TARGET):
+    for rev in (V31, V35, V39, V41, DOCS_TARGET):
         responses["show", rev + ":" + REQUIREMENTS_PATH] = REQUIREMENTS
         responses["show", rev + ":" + SYSTEM_DEPENDENCIES_PATH] = SYSTEM_DEPENDENCIES
     return Mock(side_effect=lambda *args: responses[args])
 
 
 class LegacyStockVersionsTests(unittest.TestCase):
-    def test_stock_preflight_accepts_v35_and_v39_and_only_pins_v39(self):
+    def test_stock_preflight_accepts_v31_v35_and_v39_and_only_pins_v39(self):
         self.assertEqual(legacy.TARGET, V39)
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory).resolve()
@@ -99,7 +99,7 @@ class LegacyStockVersionsTests(unittest.TestCase):
             database.touch()
             launcher = b"#!/bin/sh\n" + legacy.OLD_BLOCK
             service.write_bytes(launcher)
-            for commit in (V35, V39):
+            for commit in (V31, V35, V39):
                 with self.subTest(commit=commit):
                     git = git_fixture(commit)
                     with patch.multiple(
@@ -125,7 +125,7 @@ class LegacyStockVersionsTests(unittest.TestCase):
                     git.assert_called_with("merge-base", "--is-ancestor", commit, V39)
 
     def test_upstream_rejects_earlier_or_other_stock_commits(self):
-        for commit in (V0, V31, V41, DOCS_TARGET):
+        for commit in (V41, DOCS_TARGET):
             with self.subTest(commit=commit):
                 git = git_fixture(commit)
                 with patch.object(legacy, "git", git):

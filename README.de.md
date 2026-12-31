@@ -2,6 +2,8 @@
 
 [English](README.md) · [Assistierte Einrichtung und Wartung](ASSISTED-SETUP.md) · [Änderungsverlauf](CHANGELOG.de.md)
 
+Das v0.2.2-Paket ist ein lokaler Testkandidat. Für die zusätzlichen Originalstände stehen die Gerätetests am K1C vor der Veröffentlichung aus.
+
 Das Installations-ZIP enthält die Python-3.13-Laufzeit, lokale Wheels und Wartungswerkzeuge. Das Setup erkennt den Ausgangszustand des Druckers. Ein vorbereitetes Update installierst du über die Zeile **Moonraker** in Mainsail oder Fluidd.
 
 Wenn du Codex, Claude, ChatGPT oder einen anderen Assistenten nutzt, gib ihm diese README und die [assistierte Einrichtungsanleitung](ASSISTED-SETUP.md). Der Assistent kann die Prüfungen und freigegebenen Schritte ausführen. Du bestätigst Änderungen am Drucker und meldest dich bei Bedarf selbst in deinem Client an.
@@ -16,8 +18,8 @@ Gleiche für die Erstinstallation die K1C-Firmware und den exakten Moonraker-Com
 
 ## Aus einem ZIP installieren
 
-1. `k1c-moonraker-installer-v0.2.1.zip` und `SHA256SUMS.txt` aus demselben Release verwenden. Auf dem PC die SHA-256-Prüfsumme des ZIPs mit der Prüfsummendatei abgleichen und das ZIP entpacken. Die inneren Archive unter `bundle/` in der gelieferten Form behalten. Wer das Offline-Paket zusätzlich am PC prüfen möchte, führt aus dem entpackten Ordner `python -I -B tools/setup.py verify-bundle` aus.
-2. Den vollständigen entpackten Ordner über den vorhandenen SFTP-Zugang in ein neues Verzeichnis auf der Datenpartition des Druckers übertragen, zum Beispiel `/usr/data/k1c-moonraker-setup-v0.2.1`. In der Root-SSH-Sitzung in das Verzeichnis mit `tools/` und `bundle/` wechseln. Klipper muss bereit und der Drucker im Leerlauf sein. Aktive oder pausierte Drucke beenden und prüfen, dass beide Heizsollwerte null sind, die Druckwarteschlange leer ist und laufende Updates abgeschlossen sind.
+1. `k1c-moonraker-installer-v0.2.2.zip` und `SHA256SUMS.txt` aus demselben freigegebenen Paket verwenden. Auf dem PC die SHA-256-Prüfsumme des ZIPs mit der Prüfsummendatei abgleichen und das ZIP entpacken. Die inneren Archive unter `bundle/` in der gelieferten Form behalten. Wer das Offline-Paket zusätzlich am PC prüfen möchte, führt aus dem entpackten Ordner `python -I -B tools/setup.py verify-bundle` aus.
+2. Den vollständigen entpackten Ordner über den vorhandenen SFTP-Zugang in ein neues Verzeichnis auf der Datenpartition des Druckers übertragen, zum Beispiel `/usr/data/k1c-moonraker-setup-v0.2.2`. In der Root-SSH-Sitzung in das Verzeichnis mit `tools/` und `bundle/` wechseln. Klipper muss bereit und der Drucker im Leerlauf sein. Aktive oder pausierte Drucke beenden und prüfen, dass beide Heizsollwerte null sind, die Druckwarteschlange leer ist und laufende Updates abgeschlossen sind.
 3. Das erkannte Profil und den Plan prüfen. Den aktuellen Stand und ein gegebenenfalls angezeigtes Ziel vor der Installation abgleichen. Das Setup hält bei einer nicht unterstützten Installation oder einer unerwarteten Änderung an.
 
    ```sh
@@ -32,7 +34,7 @@ Gleiche für die Erstinstallation die K1C-Firmware und den exakten Moonraker-Com
 
    Um die automatische Vorbereitung bereits bei der Installation einzuschalten, `install` um `--enable-auto` ergänzen. Zuerst den Abschnitt zur [automatischen Vorbereitung](#automatische-vorbereitung) lesen.
 
-Bei einer Erstinstallation müssen nach dem Upload rund 264 MiB auf der Datenpartition frei sein. Darin enthalten sind der vorübergehende Platz zur Vorbereitung und eine freie Reserve. Das Setup verwendet standardmäßig `bundle/` im Paketordner. Die Option `--bundle` kann ein anderes Verzeichnis mit denselben geprüften Dateien auswählen. Das Setup hält die geprüften Werkzeuge für die Wartung unter `/usr/data/k1c-moonraker-tool` bereit. Das ZIP und die Wiederherstellungsdateien aufbewahren.
+Bei einer Erstinstallation müssen nach dem Upload rund 264 MiB auf der Datenpartition frei sein. Darin enthalten sind der vorübergehende Platz zur Vorbereitung und eine freie Reserve. Der Direktwechsel reserviert zusätzlich die Größe der SQLite-Datenbank für deren Sicherung. Das Setup verwendet standardmäßig `bundle/` im Paketordner. Die Option `--bundle` kann ein anderes Verzeichnis mit denselben geprüften Dateien auswählen. Das Setup hält die geprüften Werkzeuge für die Wartung unter `/usr/data/k1c-moonraker-tool` bereit. Das ZIP und die Wiederherstellungsdateien aufbewahren.
 
 ## Unterstützte Ausgangsstände
 
@@ -40,14 +42,18 @@ Der Installer prüft auf Creality K1C mit Firmware `1.3.3.46`. Eine Originalinst
 
 | Stand vor dem Setup | Aktion des Setups |
 | --- | --- |
+| Original v0.9.3-77, `ccbfd6498941cb4d8b49d192c8dd34feacfbe84a` | Startet das exakte Basisziel v39 mit der gemeinsamen Laufzeit nach Prüfung des SQLite-Layouts. |
+| Original v0.9.3-130, `5b92e52e296d99ce43d1612ae83fb588ae47fc27` | Startet das exakte Basisziel v39 mit der gemeinsamen Laufzeit nach Prüfung des SQLite-Layouts. |
+| Original v0.11.0-0, `985c1d0bbeb90bc057d34a232c9dc3b05e0c6c8d` | Startet das exakte Basisziel v39 mit der gemeinsamen Laufzeit nach Prüfung des SQLite-Layouts. |
+| Original v31, `e0942594efb1c141ba2ff004257f5833aae21e28` | Installiert die verwaltete Laufzeit und führt das exakte Einzelupdate auf das Basisziel v39 aus. |
 | Original v35, `43264ce144209740d7e6c6968f52f42cfacd74e6` | Installiert die verwaltete Laufzeit und führt das exakte Einzelupdate auf das Basisziel v39 aus. |
 | Original v39, `44c800f5b01becb9d98e45ce5defc83baa16139f` | Installiert die verwaltete Laufzeit auf v39. |
-| Verwaltetes v35 mit ursprünglichem v39-Pin und Wiederherstellungseintrag | Schließt das erste Update ab, sofern kein früherer Aufruf aussteht. |
+| Verwaltetes v31 oder v35 mit ursprünglichem v39-Pin und passendem Wiederherstellungseintrag | Schließt das erste Update ab, sofern kein früherer Aufruf aussteht. |
 | Unterstütztes aktives verwaltetes v39 (Commit oben) oder v41 (`c390c46f04149ca5960b5bc40f4576573e1b0e66`) | Verwendet die geprüfte verwaltete Laufzeit und ihren Wiederherstellungsstand weiter. |
 
-Der älteste unterstützte Originalstand ist der exakte v35-Commit. v0.11.0-0, v0.11.0-31 und andere Original-Commits liegen außerhalb des Installationsprofils.
+Die drei Direktwechsel verwenden dieselbe Laufzeit und dieselben Wheels wie der v31-Pfad. Der alte Checkout und seine Python-Umgebung bleiben für die Wiederherstellung verfügbar. Die verwaltete Laufzeit startet mit v39. Voraussetzung sind die geprüften SQLite-Tabellen für Druckverlauf und Summen. Eine reine LMDB-Datenbank, ein abweichendes Schema oder ein Fork braucht eine eigene Migrationsprüfung.
 
-Fehlt bei einer Originalinstallation auf v35 der exakte v39-Commit lokal, prüft `check` die Offline-Dateien und meldet `target_fetch_required`. Nach dem Aufruf von `install` lädt das Setup genau diesen Commit per HTTPS aus dem offiziellen Moonraker-Repository und prüft dann das vollständige Profil. Den Abruf übernimmt das Setup selbst.
+Fehlt bei einer passenden Originalinstallation der exakte v39-Commit lokal, prüft `check` die Offline-Dateien und meldet `target_fetch_required`. Nach dem Aufruf von `install` lädt das Setup genau diesen Commit per HTTPS aus dem offiziellen Moonraker-Repository und prüft dann das vollständige Profil. `strategy: direct_to_v39` bezeichnet den Direktwechsel.
 
 Das Setup registriert die separate Werkzeugzeile `k1c_moonraker_check`. Für die Registrierung und Quellcode-Updates muss der Drucker die offiziellen öffentlichen Repositories erreichen können. Meldet das Setup `status: prepared` und `gui_ready: true`, das exakte `target` in Mainsail unter **Maschine → Update-Manager** oder im Update-Manager von Fluidd prüfen. Nur die Zeile **Moonraker** aktualisieren und nach der Wiederverbindung `verify` ausführen. Meldet das Setup, dass es auf ein Profil wartet, bleibt der aktuelle Moonraker-Pin aktiv.
 
@@ -57,7 +63,7 @@ Die Zeile `k1c_moonraker_check` folgt stabilen Werkzeug-Releases in ihrem eigene
 
 ### Automatische Vorbereitung
 
-Für eine unterstützte verwaltete Installation, auch eine vorhandene v0.2.0-Installation, den folgenden Befehl ausführen, sobald v0.2.1 im registrierten Werkzeug-Checkout vorliegt. Damit schaltest du den Hintergrunddienst ausdrücklich ein. Bei der Erstinstallation dafür `tools/setup.py install --enable-auto` aus dem entpackten Installer verwenden.
+Für eine unterstützte verwaltete Installation den folgenden Befehl ausführen, sobald die aktuelle Werkzeugversion im registrierten Checkout vorliegt. Damit schaltest du den Hintergrunddienst ausdrücklich ein. Bei der Erstinstallation dafür `tools/setup.py install --enable-auto` aus dem entpackten Installer verwenden.
 
 ```sh
 /usr/bin/python3.8 -I -B /usr/data/k1c-moonraker-tool-source/tools/setup.py enable-auto
@@ -79,7 +85,7 @@ Für die manuelle Vorbereitung den Setup-Befehl aus dem Werkzeug-Checkout für j
 /usr/bin/python3.8 -I -B /usr/data/k1c-moonraker-tool-source/tools/setup.py install
 ```
 
-Für die Prüfung eines exakten Ziels oder das zusammengefasste SSH-Update den Wartungsstarter verwenden. Falls der Starter im Checkout nach der Migration auf v0.2.1 fehlt, für diese Aktionen `/usr/data/k1c-moonraker-tool/v0.2.1/tools/maintenance.py` verwenden.
+Für die Prüfung eines exakten Ziels oder das zusammengefasste SSH-Update den Wartungsstarter verwenden. Falls der Starter im Checkout fehlt, den Starter der installierten Werkzeugversion verwenden. Bei v0.2.2 liegt er unter `/usr/data/k1c-moonraker-tool/v0.2.2/tools/maintenance.py`.
 
 ```sh
 /usr/bin/python3.8 -I -B /usr/data/k1c-moonraker-tool-source/tools/maintenance.py check
@@ -123,6 +129,8 @@ Den Rückweg wählen, der zum gespeicherten Zustand passt. Ist der Checkout nich
 ```
 
 Beide Rückwege erhalten den aktuellen Druckverlauf. Wird das Setup unterbrochen, erneut verbinden und `tools/setup.py check` aus dem entpackten Installer-Ordner ausführen. Bei `initial_pending` oder `transition_pending` die Ausgabe und Wiederherstellungsdateien behalten und vor einer weiteren Installation oder Aktualisierung den gemeldeten Wiederherstellungsschritt klären.
+
+Bleibt Moonraker nach einem unterbrochenen Direktwechsel gestoppt, den Basisinstaller der installierten Version mit `status` prüfen und den protokollierten Rückbau mit `rollback` auslösen. Bei v0.2.2 liegt er unter `/usr/data/k1c-moonraker-tool/v0.2.2/tools/install.py`. Hat die Aktivierung eine Änderung im Druckverlauf erkannt, die aktuelle Datenbank und ihre Sicherung vor weiteren Wiederherstellungsschritten aufbewahren.
 
 ## Validierung und Lizenz
 

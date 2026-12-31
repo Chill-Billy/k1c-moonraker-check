@@ -68,15 +68,15 @@ def provision(source, destination, names=INSTALLED_FILES):
 
 
 def provision_for_setup(package_root, installer):
+    from k1c_maintenance.deployment import VERSION_DIRECTORY
     from k1c_maintenance.profiles import load_profiles
-    from k1c_maintenance.transition import Maintenance, TOOL_CHECKOUT, load_installer
+    from k1c_maintenance.transition import Maintenance, TOOL_CHECKOUT
 
+    destination = installer.DATA / "k1c-moonraker-tool" / VERSION_DIRECTORY
     if package_root == TOOL_CHECKOUT:
-        # Stable updates change this checkout. Keep the separately installed recovery files.
-        load_installer()
+        # The checkout may change later. Copy a separate recovery snapshot before installation.
         Maintenance(installer, load_profiles())._tool_checkout()
-        return
-    provision(package_root, installer.DATA / "k1c-moonraker-tool", LEGACY_FILES)
+    provision(package_root, destination)
 
 
 def main():
@@ -94,8 +94,12 @@ def main():
     os.environ.pop("GIT_SSL_NO_VERIFY", None)
     try:
         installer = load_installer(package_root / "tools")
-        deployment = Deployment(installer, lambda destination: provision(package_root, destination))
-        return run(installer, lambda: provision_for_setup(package_root, installer), deployment=deployment)
+
+        def provision_recovery():
+            provision_for_setup(package_root, installer)
+
+        deployment = Deployment(installer, provision_recovery)
+        return run(installer, provision_recovery, deployment=deployment)
     except (ValueError, KeyError) as error:
         print(f"Stopped: {error}", file=sys.stderr)
         return 1
