@@ -6,7 +6,7 @@
 
 Give this file and [README.md](README.md) to Codex, Claude or another assistant with local tools. Copy the following request.
 
-The automatic offer and Moonraker restart were verified on a managed K1C during a v39-to-v41 update. The four direct migrations to v41 passed local history tests and still require K1C acceptance tests. For v0.2.0, use its own instructions and see the [documented restart issue](CHANGELOG.md#v020).
+The automatic offer and Moonraker restart were verified on a managed K1C during a v39-to-v41 update. The four direct migrations to v41 passed installation, rollback and print-history tests in WSL. K1C acceptance tests for those paths are pending. For v0.2.0, use its own instructions and see the [documented restart issue](CHANGELOG.md#v020).
 
 > Install or maintain Moonraker on my K1C using this guide. Check the v0.2.2 package and use my existing authorized SSH and SFTP connection. If an authorized package is unavailable, stop and tell me. Show me the detected state and the next printer action before running each approved step. Ask me separately whether I want automatic preparation. Let me authenticate in my own client if needed. Keep credentials and printer data out of chat and logs. Read official releases and upstream information as needed.
 
@@ -21,7 +21,7 @@ The automatic offer and Moonraker restart were verified on a managed K1C during 
 
 Gib diese Datei und [README.de.md](README.de.md) an Codex, Claude oder einen anderen Assistenten mit lokalen Werkzeugen weiter. Kopiere dafür die folgende Anfrage.
 
-Die automatische Vorbereitung und der Moonraker-Neustart wurden beim Wechsel v39 → v41 an einem verwalteten K1C geprüft. Für die vier Direktwechsel auf v41 sind die lokalen Verlaufstests bestanden. Die Gerätetests am K1C stehen aus. Für v0.2.0 gelten dessen Anleitung und das [dokumentierte Neustartproblem](CHANGELOG.de.md#v020).
+Die automatische Vorbereitung und der Moonraker-Neustart wurden beim Wechsel v39 → v41 an einem verwalteten K1C geprüft. Für die vier Direktwechsel auf v41 bestanden die Prüfungen für Installation, Rückbau und Druckverlauf in WSL. Die Gerätetests für diese Wege stehen aus. Für v0.2.0 gelten dessen Anleitung und das [dokumentierte Neustartproblem](CHANGELOG.de.md#v020).
 
 > Installiere oder warte Moonraker auf meinem K1C nach dieser Anleitung. Prüfe das v0.2.2-Paket und verwende meine vorhandene autorisierte SSH- und SFTP-Verbindung. Ist kein freigegebenes Paket verfügbar, halte an und sage mir Bescheid. Zeige mir den erkannten Stand und die nächste Druckeraktion vor jedem freigegebenen Schritt. Frage gesondert, ob ich die automatische Vorbereitung einschalten möchte. Falls eine Anmeldung nötig ist, melde ich mich in meinem Client selbst an. Zugangsdaten und Druckerdaten bleiben außerhalb von Chat und Protokollen. Lies bei Bedarf offizielle Releases und Upstream-Informationen.
 

@@ -134,10 +134,10 @@ If an interrupted direct migration leaves Moonraker stopped, run the installed b
 
 ## Validation and licensing
 
-The base installation on stock v39, an earlier v35-to-v39 pilot, and the managed v39 → v41 → v39 transition were tested on a Creality K1C. Those device tests checked Klipper, package consistency and print history. Mainsail and Fluidd showed the separate tool and Moonraker rows. Local tests also cover the combined setup flow for supported starting states and failure cases.
+On my K1C, I tested the stock v39 installation, an earlier v35-to-v39 pilot and the managed v39 → v41 → v39 transition. The v0.2.0 Mainsail test exposed a Moonraker restart failure. In v0.2.1, the automatic restart after the Mainsail update and a separate printer reboot both passed. The device tests checked Klipper, package consistency and print history.
 
-All four direct migrations passed the installer, rollback and SQLite print history checks. K1C acceptance tests for these direct migrations are pending.
+The full test suite passed in Windows Subsystem for Linux (WSL), with 125 tests covering the installer and maintenance tools. For the four legacy starting commits, the tests covered direct installation on v41, rollback and SQLite print history. Separate WSL runs with real Moonraker and simulated print events confirmed that print history and totals survived each round trip. I kept my K1C on its current setup to avoid downgrading it for these tests. Hardware validation of these four direct migrations is pending.
 
-I aim to review relevant Moonraker changes and make any necessary tool updates available as soon as I can.
+Before future tool releases, I will continue to test the current managed update workflow on my own K1C and document the scope of the device tests. I aim to review relevant Moonraker changes and make any necessary tool updates available as soon as I can.
 
 The installer is available under the [MIT license](LICENSE). The bundled components have their own licenses. The separate `k1c-moonraker-installer-corresponding-source.tar.gz` archive contains the corresponding third-party sources and build changes. Use the installer ZIP for setup.
