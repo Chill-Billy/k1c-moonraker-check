@@ -36,6 +36,7 @@ REQUIREMENTS_SHA = "1e347aac8a4bc04f24ad30b0d0b82f9f880be07b9fe47b0c85c084dde5b6
 SYSTEM_REQUIREMENTS = "scripts/system-dependencies.json"
 SYSTEM_REQUIREMENTS_SHA = "0422dd77614c36cd0e1208ac2e9a7b23c1d7fc5f3367c2eccef80bb5f8e712de"
 DIRECT_SOURCES = {
+    DIRECT_TARGET: (REQUIREMENTS_SHA, SYSTEM_REQUIREMENTS_SHA),
     V31: (REQUIREMENTS_SHA, SYSTEM_REQUIREMENTS_SHA),
     "985c1d0bbeb90bc057d34a232c9dc3b05e0c6c8d": (
         "6af11d0e8fd0d879fa3ba5d99c8374e6e5b8a8370ea7b7634264f21354fe44ec",
@@ -554,7 +555,8 @@ def install(bundle):
             os.sync()
             ensure_unchanged(state["commit"], state["branch"], snap, target)
             require(process() is None, "Moonraker restarted before migration.")
-            git("reset", "--keep", target)
+            if active_commit != target:
+                git("reset", "--keep", target)
             active_commit = target
             expected_launcher = START_GUARD
         LIVE.rename(RECOVERY / LIVE.name)
@@ -719,7 +721,8 @@ def read_state():
             and state.get("installer_version", "v0.2.2") == "v0.2.2"
             and state.get("commit") in STOCK_SOURCES, "The installer recovery record is invalid.")
     target = state.get("base_commit", TARGET)
-    require(target == TARGET or (target == DIRECT_TARGET and state["commit"] in DIRECT_SOURCES),
+    require((target == TARGET and state["commit"] != DIRECT_TARGET)
+            or (target == DIRECT_TARGET and state["commit"] in DIRECT_SOURCES),
             "The installer recovery base is invalid.")
     if migrated_stock(state) and state["phase"] not in {"staging", "rolled-back"}:
         original_history = state.get("original_history")

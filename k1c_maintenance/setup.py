@@ -260,10 +260,15 @@ class Setup:
         if state.kind in ("stock", "target_fetch_required"):
             assets = self.verify_bundle()
             if state.current in self.direct_sources:
+                target = self._stock_target(state.current)
+                if state.current == target:
+                    return state.report(target=target, unpacked_bytes=assets["unpacked_bytes"],
+                                        strategy="adopt_v41",
+                                        next_action="Run setup install to start v41 with the managed runtime and keep the stock recovery.")
                 action = ("Run setup install online to fetch and verify v41 before migrating."
                           if state.kind == "target_fetch_required" else
                           "Run setup install to start v41 with the managed runtime and keep the stock recovery.")
-                return state.report(target=self._stock_target(state.current), unpacked_bytes=assets["unpacked_bytes"],
+                return state.report(target=target, unpacked_bytes=assets["unpacked_bytes"],
                                     strategy="direct_to_v41", next_action=action)
             if state.kind == "target_fetch_required":
                 return state.report(target=self.installer.TARGET, unpacked_bytes=assets["unpacked_bytes"],

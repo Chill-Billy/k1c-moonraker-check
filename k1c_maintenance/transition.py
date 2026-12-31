@@ -25,7 +25,7 @@ LEGACY_TOOLS = Path("/usr/data/k1c-moonraker-tool/tools")
 PREVIOUS_TOOLS = LEGACY_TOOLS.parent / "v0.2.1" / "tools"
 UPDATED_TOOLS = LEGACY_TOOLS.parent / VERSION_DIRECTORY / "tools"
 INSTALLER_STATE = Path("/usr/data/k1c-moonraker-runtime/recovery/state.json")
-UPDATED_INSTALLER_SHA = "d3b525b70957bf1047b40035db8f2324935733f9b167aea4162680cd3b675787"
+UPDATED_INSTALLER_SHA = "ad1e67c4679f45c2a20b52d5c94140a653705b4dc52a78764fbcdc2b0d59a8e1"
 LEGACY_HASHES = {
     "install.py": "d7658962ae44c08d2b974d19bf8084bc3683de48578e2bcb7ebc29deeb9bdb3b",
     "k1c_install_bundle.py": "d420de113c42afa86bddc5fed499ae34a2f65f7dcae3778ca3ff8683d535331a",

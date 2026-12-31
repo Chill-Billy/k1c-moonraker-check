@@ -9,7 +9,7 @@ import unittest
 from contextlib import ExitStack, closing
 from unittest.mock import Mock, patch
 
-from k1c_maintenance.managed_config import read_managed_config
+from k1c_maintenance.managed_config import TOOL_NAME, read_managed_config
 from k1c_maintenance.setup import Setup
 from k1c_maintenance.transition import MOONRAKER_ORIGIN
 
@@ -107,6 +107,10 @@ class StockInstallationTests(unittest.TestCase):
         self.updates = []
         self.resets = []
         history = install.history
+        requirements_hash = hashlib.sha256(REQUIREMENTS).hexdigest()
+        system_requirements_hash = hashlib.sha256(SYSTEM_REQUIREMENTS).hexdigest()
+        self.assertIn(V41, install.DIRECT_SOURCES)
+        contexts.enter_context(patch.dict(install.DIRECT_SOURCES, {V41: (requirements_hash, system_requirements_hash)}))
         contexts.enter_context(patch.multiple(
             install, DATA=root, BASE=base, REPO=self.repo, LIVE=self.live,
             CONFIG=self.config, DATABASE=self.database, SERVICE=self.launcher,
@@ -114,7 +118,7 @@ class StockInstallationTests(unittest.TestCase):
             WHEELS=base / "wheels", RUNTIME=base / "runtime", STAGED_ASSETS=base / "assets",
             WORKER=base / "restart-moonraker.py", RESTART_LOCK=root / "restart.lock",
             FIRMWARE_LAUNCHER_SHA=hashlib.sha256(LAUNCHER).hexdigest(),
-            REQUIREMENTS_SHA=hashlib.sha256(REQUIREMENTS).hexdigest(),
+            REQUIREMENTS_SHA=requirements_hash, SYSTEM_REQUIREMENTS_SHA=system_requirements_hash,
             installed_firmware=Mock(), process=self.process, stop=self.stop, start=self.start,
             offline_idle=Mock(),
             verify_bundle=Mock(return_value=({}, 0, 0)), stage=self.stage, pip_probe=Mock(),
@@ -146,9 +150,6 @@ class StockInstallationTests(unittest.TestCase):
         self.assertIn(source, install.DIRECT_SOURCES)
         hashes = tuple(hashlib.sha256(data).hexdigest() for data in self.manifests[source])
         self.contexts.enter_context(patch.dict(install.DIRECT_SOURCES, {source: hashes}))
-        self.contexts.enter_context(patch.object(
-            install, "SYSTEM_REQUIREMENTS_SHA", hashlib.sha256(SYSTEM_REQUIREMENTS).hexdigest(),
-        ))
 
     def stage(self, _paths):
         (self.venv / "bin").mkdir(parents=True)
@@ -190,7 +191,7 @@ class StockInstallationTests(unittest.TestCase):
         self.assertIsNone(self.process())
         self.assertEqual(self.head, commit)
         self.assertTrue(python.is_file())
-        if self.fail_target_start and commit == self.target:
+        if self.fail_target_start and commit == self.target and python.samefile(self.venv / "bin/python"):
             if self.job_written_on_failed_start:
                 self.append_job(self.job_written_on_failed_start)
             raise install.InstallError("Fixture target unable to start.")
@@ -207,8 +208,10 @@ class StockInstallationTests(unittest.TestCase):
             config = {"machine": {"provider": "supervisord_cli"}}
             actual = self.config.read_bytes()
             if actual != CONFIG:
-                pin, _ = read_managed_config(CONFIG, actual)
+                pin, registered = read_managed_config(CONFIG, actual)
                 config["update_manager moonraker"] = {"pinned_commit": pin}
+                if registered:
+                    config["update_manager " + TOOL_NAME] = {}
             return {"config": config}
         if endpoint == install.OBJECTS:
             return {"status": {"print_stats": {"state": "standby"}, "pause_resume": {"is_paused": False},
@@ -327,6 +330,51 @@ class StockInstallationTests(unittest.TestCase):
 
     def test_v0_9_3_130_moves_directly_to_v41_and_restores_stock(self):
         self.exercise_direct_migration(V093_130)
+
+    def test_original_v41_installs_and_restores_without_switching_git_commits(self):
+        self.source = self.head = self.target = V41
+        before = install.migration_history(self.database)
+        stock = self.setup.check()
+        self.assertEqual((stock["status"], stock["current"], stock["target"], stock["strategy"]),
+                         ("stock", V41, V41, "adopt_v41"))
+        with patch.object(self.setup.maintenance, "_tool_checkout"), patch.object(
+            self.setup.maintenance, "_latest", return_value=V41,
+        ), patch.object(install, "replace", wraps=install.replace) as replace:
+            result = self.setup.install()
+            self.assertEqual((result["status"], result["current"], result["pin"], result["tool_entry"]),
+                             ("already_current", V41, V41, True))
+            state = install.read_state()
+            self.assertEqual((state["commit"], state["base_commit"], state["phase"]), (V41, V41, "active"))
+            self.assertEqual(state["original_history"], before)
+            self.assertEqual(install.migration_history(self.recovery / self.database.name), before)
+            self.assertTrue(self.live.samefile(self.venv))
+            self.assertEqual(self.launcher.read_bytes(), LAUNCHER.replace(install.OLD_BLOCK, install.HOOK_BLOCK))
+            self.assert_history("before.gcode")
+
+            self.stop()
+            self.start(V41, self.live / "bin/python")
+            restarted = self.setup.check()
+            self.assertEqual((restarted["status"], restarted["current"], restarted["pin"], restarted["tool_entry"]),
+                             ("managed", V41, V41, True))
+            self.append_job("after.gcode")
+            self.setup.maintenance.restore_stock()
+            guards = [item for item in replace.call_args_list if item.args[:2] == (self.launcher, install.START_GUARD)]
+            self.assertEqual(len(guards), 2)
+
+        self.assert_stock_restored(V41)
+        self.assertEqual(self.resets, [])
+        self.assertEqual(self.starts, [(V41, b"shared runtime")] * 4 + [(V41, b"stock runtime")])
+        self.assert_history("before.gcode", "after.gcode")
+
+    def test_failed_managed_start_recovers_original_v41_runtime_and_history(self):
+        self.source = self.head = self.target = V41
+        self.fail_target_start = True
+        with self.assertRaisesRegex(install.InstallError, "Fixture target unable to start"):
+            install.install(self.setup.bundle)
+        self.assert_stock_restored(V41)
+        self.assertEqual(self.resets, [])
+        self.assertEqual(self.starts, [(V41, b"stock runtime")])
+        self.assert_history("before.gcode")
 
     def test_failed_v41_start_restores_the_original_legacy_checkout_and_history(self):
         self.prepare_direct_source(V093_77)

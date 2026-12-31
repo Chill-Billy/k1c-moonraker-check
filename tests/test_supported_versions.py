@@ -124,14 +124,20 @@ class LegacyStockVersionsTests(unittest.TestCase):
                     git.assert_any_call("show", V39 + ":" + REQUIREMENTS_PATH)
                     git.assert_called_with("merge-base", "--is-ancestor", commit, V39)
 
-    def test_upstream_rejects_v41_as_an_original_source_and_unreviewed_commits(self):
-        for commit in (V41, DOCS_TARGET):
-            with self.subTest(commit=commit):
-                git = git_fixture(commit)
-                with patch.object(legacy, "git", git):
-                    with self.assertRaisesRegex(legacy.InstallError, "outside this profile"):
-                        legacy.upstream()
-                git.assert_called_once_with("rev-parse", "HEAD")
+    def test_upstream_accepts_exact_original_v41_and_checks_both_manifests(self):
+        git = git_fixture(V41)
+        with patch.object(legacy, "git", git):
+            self.assertEqual(legacy.upstream(), (V41, BRANCH))
+            self.assertEqual(legacy.stock_target(V41), V41)
+        git.assert_any_call("show", V41 + ":" + REQUIREMENTS_PATH)
+        git.assert_any_call("show", V41 + ":" + SYSTEM_DEPENDENCIES_PATH)
+
+    def test_upstream_rejects_an_unreviewed_original_commit(self):
+        git = git_fixture(DOCS_TARGET)
+        with patch.object(legacy, "git", git):
+            with self.assertRaisesRegex(legacy.InstallError, "outside this profile"):
+                legacy.upstream()
+        git.assert_called_once_with("rev-parse", "HEAD")
 
 
 class MaintenanceSourceVersionsTests(unittest.TestCase):
