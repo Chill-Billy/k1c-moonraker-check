@@ -1,4 +1,6 @@
-# K1C Moonraker installer
+# K1C Moonraker Check
+
+Installation, diagnosis and managed Moonraker updates for supported Creality K1C setups.
 
 [Deutsch](README.de.md) · [Assisted setup and maintenance](ASSISTED-SETUP.md) · [Changelog](CHANGELOG.md)
 
@@ -15,6 +17,8 @@ On my K1C, v0.2.2 passed direct migration to v41 from the exact original v31, v3
 If a Moonraker update on your Creality K1C keeps downloading older Pillow source archives or fails while preparing Pillow metadata, check your starting profile first. On supported Guilouz setups, this installer uses prebuilt offline wheels to avoid building Pillow on the printer.
 
 For a first installation, compare your K1C firmware and exact Moonraker commit with the [supported starting states](#supported-starting-states).
+
+If Moonraker fails to start and its log shows `ModuleNotFoundError: No module named 'dbus_fast'`, start with the [read-only diagnosis](#diagnose-without-moonraker).
 
 ## Install from one ZIP
 
