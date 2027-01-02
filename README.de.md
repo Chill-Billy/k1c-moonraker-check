@@ -4,7 +4,7 @@ Installation, Diagnose und verwaltete Moonraker-Updates für unterstützte Creal
 
 Gepflegt von Chill-Billy.
 
-[English](README.md) · [Assistierte Einrichtung und Wartung](ASSISTED-SETUP.md) · [Änderungsverlauf](CHANGELOG.de.md)
+[English](README.md) · [FAQ](FAQ.md#häufige-fragen) · [Assistierte Einrichtung und Wartung](ASSISTED-SETUP.md) · [Änderungsverlauf](CHANGELOG.de.md)
 
 [Stabilen Installer v0.2.2 und Prüfsummendatei herunterladen](https://github.com/Chill-Billy/k1c-moonraker-check/releases/tag/v0.2.2).
 

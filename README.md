@@ -4,7 +4,7 @@ Installation, diagnosis and managed Moonraker updates for supported Creality K1C
 
 Maintained by Chill-Billy.
 
-[Deutsch](README.de.md) · [Assisted setup and maintenance](ASSISTED-SETUP.md) · [Changelog](CHANGELOG.md)
+[Deutsch](README.de.md) · [FAQ](FAQ.md) · [Assisted setup and maintenance](ASSISTED-SETUP.md) · [Changelog](CHANGELOG.md)
 
 [Download the stable v0.2.2 installer and its checksum](https://github.com/Chill-Billy/k1c-moonraker-check/releases/tag/v0.2.2).
 
